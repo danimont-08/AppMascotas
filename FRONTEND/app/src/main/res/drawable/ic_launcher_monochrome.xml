@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ícono de Huellario: huella con almohadilla de corazón -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M54,75.55C48.9,71.3 37.85,66.2 37.85,58.55C37.85,52.6 43.8,49.2 48.9,51.24C51.45,52.26 53.15,54.3 54,56C54.85,54.3 56.55,52.26 59.1,51.24C64.2,49.2 70.15,52.6 70.15,58.55C70.15,66.2 59.1,71.3 54,75.55Z" />
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M32.23,43.01A6.46,5.1 65 1,0 37.69,54.71A6.46,5.1 65 1,0 32.23,43.01Z" />
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M45.36,32.27A7.14,5.44 82 1,0 47.34,46.41A7.14,5.44 82 1,0 45.36,32.27Z" />
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M62.64,32.27A7.14,5.44 98 1,0 60.66,46.41A7.14,5.44 98 1,0 62.64,32.27Z" />
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M75.77,43.01A6.46,5.1 115 1,0 70.31,54.71A6.46,5.1 115 1,0 75.77,43.01Z" />
+</vector>
