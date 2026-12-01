@@ -206,7 +206,8 @@ BACKEND/
 
 1. Entra a https://aistudio.google.com/apikey con una cuenta de Google y crea una clave (es gratis y no pide tarjeta).
 2. Agrégala a `.env`: `GEMINI_API_KEY=tu_clave`.
-3. Reinicia el servidor.
+3. Comprueba la conexión con `npm run probar-gemini`: muestra la respuesta de Gemini o el error exacto de Google.
+4. Reinicia el servidor.
 
 Cuerpo de la petición: `{ "petId": 3, "messages": [{ "role": "user", "content": "¿Cada cuánto lo baño?" }] }`. `petId` es opcional; si se envía, el asistente usa la especie, raza, edad, peso y rutinas de esa mascota. Se aceptan hasta 20 mensajes de historial de 1000 caracteres cada uno.
 
