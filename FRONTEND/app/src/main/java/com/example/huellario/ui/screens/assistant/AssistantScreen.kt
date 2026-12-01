@@ -174,7 +174,7 @@ private fun AssistantIntro(petName: String?, showSuggestions: Boolean, onSuggest
         Text("¡Hola! Soy Michi", fontFamily = Fredoka, fontWeight = FontWeight.SemiBold, fontSize = 24.sp, color = colors.text)
         HSub(
             if (petName != null) "Pregúntame lo que quieras sobre $petName: comida, salud, higiene, juegos…"
-            else "Pregúntame lo que quieras sobre el cuidado de tus mascotas.",
+            else "Pregúntame lo que quieras sobre cualquier mascota: perros, gatos, aves, peces, roedores, reptiles y más.",
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 4.dp, start = 12.dp, end = 12.dp)
         )
