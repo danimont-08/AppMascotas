@@ -105,6 +105,14 @@ fun HomeScreen(
     val doneCount = routines.count { it.isDone() }
     val pending = routines.filterNot { it.isDone() }.sortedBy { it.scheduledTime }
 
+    // El aviso de rutinas pendientes también queda en el historial de Notificaciones
+    val pendingNotice = if (!uiState.isLoadingRoutines && uiState.routinesError == null && pending.isNotEmpty()) {
+        bannerText(routines, pending)
+    } else null
+    LaunchedEffect(pendingNotice) {
+        pendingNotice?.let { NotificationHistory.recordAppNotice("Rutinas pendientes de hoy", it) }
+    }
+
     Box(modifier = Modifier.fillMaxSize().background(colors.bg)) {
         Column(modifier = Modifier.fillMaxSize()) {
             HTopBar {

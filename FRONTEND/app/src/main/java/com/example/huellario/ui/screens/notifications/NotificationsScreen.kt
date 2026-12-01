@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -35,9 +36,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.huellario.data.model.RoutineDto
 import com.example.huellario.reminders.NotificationHistory
 import com.example.huellario.reminders.SentNotification
+import com.example.huellario.ui.components.CategoryIcon
 import com.example.huellario.ui.components.EmptyState
+import com.example.huellario.ui.components.priorityLabel
 import com.example.huellario.ui.components.HBackTopBar
 import com.example.huellario.ui.components.HIconButton
 import com.example.huellario.ui.components.HSectionTitle
@@ -45,6 +51,7 @@ import com.example.huellario.ui.components.pets.PetSpecies
 import com.example.huellario.ui.theme.Fredoka
 import com.example.huellario.ui.theme.Huellario
 import com.example.huellario.ui.theme.Nunito
+import com.example.huellario.ui.util.timeLabel
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -99,8 +106,13 @@ internal fun whenLabel(sentAt: Long, now: Long, group: TimeGroup, zone: ZoneId =
  * Reciente, Hoy, Ayer, Hace una semana, Hace un mes y Más antiguas.
  */
 @Composable
-fun NotificationsScreen(onNavigateBack: () -> Unit) {
+fun NotificationsScreen(
+    onNavigateBack: () -> Unit,
+    viewModel: NotificationsViewModel = viewModel()
+) {
     val colors = Huellario.colors
+    val pendingToday by viewModel.pendingToday.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { viewModel.refresh() }
     val items = NotificationHistory.items
     // Se recuerda qué era "nuevo" al abrir, para resaltarlo aunque ya se marque como visto
     val seenBefore = remember { mutableLongStateOf(NotificationHistory.lastSeenAt) }.longValue
@@ -124,10 +136,10 @@ fun NotificationsScreen(onNavigateBack: () -> Unit) {
         }
         HBackTopBar(title = "Notificaciones", onBack = onNavigateBack, action = clearAction)
 
-        if (items.isEmpty()) {
+        if (items.isEmpty() && pendingToday.isEmpty()) {
             EmptyState(
                 title = "Sin notificaciones",
-                message = "Aquí verás los recordatorios de las rutinas de tus mascotas cuando te lleguen.",
+                message = "No tienes rutinas pendientes hoy. Aquí verás los recordatorios y avisos de tus mascotas.",
                 species = PetSpecies.PERRO,
                 modifier = Modifier.padding(20.dp)
             )
@@ -137,6 +149,14 @@ fun NotificationsScreen(onNavigateBack: () -> Unit) {
                 contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 20.dp),
                 modifier = Modifier.weight(1f)
             ) {
+                if (pendingToday.isNotEmpty()) {
+                    item(key = "h_pendientes") {
+                        HSectionTitle("Pendientes de hoy", Modifier.padding(top = 8.dp, bottom = 2.dp))
+                    }
+                    pendingToday.forEach { routine ->
+                        item(key = "p_${routine.id}") { PendingRoutineRow(routine) }
+                    }
+                }
                 TimeGroup.entries.forEach { group ->
                     val list = grouped[group].orEmpty()
                     if (list.isNotEmpty()) {
@@ -178,6 +198,38 @@ fun NotificationsScreen(onNavigateBack: () -> Unit) {
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun PendingRoutineRow(routine: RoutineDto) {
+    val colors = Huellario.colors
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .background(colors.surface)
+            .padding(12.dp)
+    ) {
+        CategoryIcon(routine.category)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                routine.title.replaceFirstChar { it.uppercase() },
+                fontFamily = Nunito,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 15.sp,
+                color = colors.text,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                listOfNotNull(routine.petName, "Prioridad ${priorityLabel(routine.priority).lowercase()}").joinToString(" · "),
+                fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = colors.muted
+            )
+        }
+        Text(routine.timeLabel(), fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, color = colors.accent)
     }
 }
 
