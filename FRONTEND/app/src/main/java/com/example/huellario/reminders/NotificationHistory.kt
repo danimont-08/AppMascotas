@@ -60,23 +60,6 @@ object NotificationHistory {
         save()
     }
 
-    /**
-     * Guarda un aviso mostrado dentro de la app (como el de rutinas pendientes de Inicio).
-     * No repite el mismo aviso el mismo día.
-     */
-    @Synchronized
-    fun recordAppNotice(title: String, text: String, now: Long = System.currentTimeMillis()) {
-        if (prefs == null) return
-        val today = java.time.Instant.ofEpochMilli(now).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
-        val alreadyToday = items.any {
-            it.title == title && it.text == text &&
-                java.time.Instant.ofEpochMilli(it.sentAt).atZone(java.time.ZoneId.systemDefault()).toLocalDate() == today
-        }
-        if (alreadyToday) return
-        items = (listOf(SentNotification(now, title, text, now)) + items).take(MAX_ITEMS)
-        save()
-    }
-
     fun markAllSeen() {
         lastSeenAt = System.currentTimeMillis()
         prefs?.edit()?.putLong(KEY_LAST_SEEN, lastSeenAt)?.apply()
