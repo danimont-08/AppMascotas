@@ -7,6 +7,8 @@ import com.example.huellario.data.model.ErrorResponse
 import com.example.huellario.data.remote.ChatApiService
 import com.example.huellario.data.remote.RetrofitClient
 import com.google.gson.Gson
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import retrofit2.Response
 
 /**
@@ -15,8 +17,9 @@ import retrofit2.Response
 class ChatRepository(
     private val apiService: ChatApiService = RetrofitClient.chatApiService
 ) {
-    suspend fun sendMessage(messages: List<ChatMessageDto>, petId: Int?): ApiResult<String> {
-        return try {
+    // Toda la llamada (red y lectura del error) se hace fuera del hilo principal para no congelar la app
+    suspend fun sendMessage(messages: List<ChatMessageDto>, petId: Int?): ApiResult<String> = withContext(Dispatchers.IO) {
+        try {
             val response = apiService.sendMessage(ChatRequest(messages = messages, petId = petId))
             val body = response.body()
             if (response.isSuccessful && body != null) {

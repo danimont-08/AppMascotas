@@ -1,6 +1,9 @@
 package com.example.huellario.navigation
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -39,6 +42,7 @@ import com.example.huellario.ui.theme.Huellario
  * Navegación principal Huellario.
  * Splash → Login/Registro → pestañas (Inicio, Mascotas, Rutinas, Ajustes).
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HuellarioNavGraph(
     navController: NavHostController,
@@ -58,7 +62,9 @@ fun HuellarioNavGraph(
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
-    val showBottomBar = tabForRoute(currentRoute) != null
+    // Con el teclado abierto (p. ej. escribiendo al asistente) se oculta la barra para dar espacio
+    val imeVisible = WindowInsets.isImeVisible
+    val showBottomBar = tabForRoute(currentRoute) != null && !imeVisible
 
     fun navigateToTab(route: String) {
         navController.navigate(route) {
@@ -137,7 +143,6 @@ fun HuellarioNavGraph(
                     onNavigateToRoutines = { navigateToTab(NavRoutes.ROUTINES) },
                     onNavigateToProfile = { navController.navigate(NavRoutes.PROFILE) },
                     onNavigateToCalendar = { navController.navigate(NavRoutes.ROUTINE_CALENDAR) },
-                    onOpenAssistant = { navController.navigate(NavRoutes.assistant()) },
                     onAddPetClick = { navController.navigate(NavRoutes.petForm()) },
                     onAddRoutineClick = { navController.navigate(NavRoutes.routineForm()) },
                     onPetClick = { petId -> navController.navigate(NavRoutes.petDetail(petId)) }
@@ -177,7 +182,9 @@ fun HuellarioNavGraph(
                 val petId = backStackEntry.arguments?.getInt("petId")?.takeIf { it != -1 }
                 AssistantScreen(
                     initialPetId = petId,
-                    onNavigateBack = { navController.popBackStack() }
+                    onNavigateBack = {
+                        if (!navController.popBackStack()) navigateToTab(NavRoutes.HOME)
+                    }
                 )
             }
 

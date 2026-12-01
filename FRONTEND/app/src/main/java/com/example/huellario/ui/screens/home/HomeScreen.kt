@@ -29,7 +29,6 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -89,7 +88,6 @@ fun HomeScreen(
     onNavigateToRoutines: () -> Unit,
     onNavigateToProfile: () -> Unit,
     onNavigateToCalendar: () -> Unit,
-    onOpenAssistant: () -> Unit,
     onAddPetClick: () -> Unit,
     onAddRoutineClick: () -> Unit,
     onPetClick: (Int) -> Unit,
@@ -132,7 +130,6 @@ fun HomeScreen(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                HIconButton(Icons.Rounded.Forum, "Asistente de mascotas", onOpenAssistant)
                 HIconButton(Icons.Rounded.CalendarMonth, "Calendario", onNavigateToCalendar)
                 HIconButton(
                     Icons.Rounded.Notifications,

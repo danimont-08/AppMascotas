@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Checklist
+import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Pets
 import androidx.compose.material.icons.rounded.Settings
@@ -42,15 +43,17 @@ private data class Tab(val route: String, val label: String, val icon: ImageVect
 private val tabs = listOf(
     Tab(NavRoutes.HOME, "Inicio", Icons.Rounded.Home),
     Tab(NavRoutes.PETS, "Mascotas", Icons.Rounded.Pets),
+    Tab(NavRoutes.ASSISTANT_TAB, "Asistente", Icons.Rounded.Forum),
     Tab(NavRoutes.ROUTINES, "Rutinas", Icons.Rounded.Checklist),
     Tab(NavRoutes.SETTINGS, "Ajustes", Icons.Rounded.Settings)
 )
 
-/** Pestaña activa según la ruta actual (calendario cuenta como Rutinas y Mi perfil como Ajustes). */
+/** Pestaña activa según la ruta actual (el asistente va en el centro; calendario cuenta como Rutinas y Mi perfil como Ajustes). */
 fun tabForRoute(route: String?): String? = when {
     route == null -> null
     route == NavRoutes.HOME -> NavRoutes.HOME
     route == NavRoutes.PETS -> NavRoutes.PETS
+    route.startsWith(NavRoutes.ASSISTANT_TAB) -> NavRoutes.ASSISTANT_TAB
     route.startsWith("routines") || route == NavRoutes.ROUTINE_CALENDAR -> NavRoutes.ROUTINES
     route == NavRoutes.SETTINGS || route == NavRoutes.PROFILE -> NavRoutes.SETTINGS
     else -> null

@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -102,7 +101,6 @@ fun AssistantScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.bg)
-            .navigationBarsPadding()
             .imePadding()
     ) {
         val clearAction: (@Composable () -> Unit)? = if (uiState.messages.isNotEmpty()) {
