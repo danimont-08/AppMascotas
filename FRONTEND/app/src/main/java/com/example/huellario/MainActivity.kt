@@ -3,6 +3,7 @@ package com.example.huellario
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -12,6 +13,8 @@ import androidx.core.content.ContextCompat
 import androidx.navigation.compose.rememberNavController
 import com.example.huellario.data.remote.TokenManager
 import com.example.huellario.navigation.HuellarioNavGraph
+import com.example.huellario.reminders.NotificationHistory
+import com.example.huellario.reminders.PendingNotificationOpen
 import com.example.huellario.reminders.RoutineReminderScheduler
 import com.example.huellario.ui.theme.HuellarioTheme
 import com.example.huellario.ui.theme.ThemeSettings
@@ -37,6 +40,8 @@ class MainActivity : ComponentActivity() {
         // Preferencias de la interfaz (modo oscuro/claro, foto de perfil)
         ThemeSettings.init(applicationContext)
         RoutineReminderScheduler.init(this)
+        NotificationHistory.init(applicationContext)
+        handleNotificationIntent(intent)
         requestMissingPermissions()
 
         enableEdgeToEdge()
@@ -45,6 +50,19 @@ class MainActivity : ComponentActivity() {
                 val navController = rememberNavController()
                 HuellarioNavGraph(navController = navController)
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleNotificationIntent(intent)
+    }
+
+    /** Si se abrió desde una notificación, se pide ir al historial de notificaciones. */
+    private fun handleNotificationIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra(PendingNotificationOpen.EXTRA_OPEN, false) == true) {
+            PendingNotificationOpen.requested = true
+            intent.removeExtra(PendingNotificationOpen.EXTRA_OPEN)
         }
     }
 

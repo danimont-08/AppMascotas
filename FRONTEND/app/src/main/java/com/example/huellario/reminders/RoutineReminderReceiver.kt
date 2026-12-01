@@ -38,17 +38,25 @@ class RoutineReminderReceiver : BroadcastReceiver() {
         }
         val notificationId = intent.getIntExtra(EXTRA_NOTIFICATION_ID, title.hashCode())
 
-        // Al tocar la notificación se abre la app
+        val contentTitle = "Es hora de: $title"
+        val contentText = if (pet.isNullOrBlank()) priority else "$pet · $priority"
+
+        // Se guarda en el historial que se ve en la pantalla de Notificaciones
+        NotificationHistory.record(context, contentTitle, contentText)
+
+        // Al tocar la notificación se abre la app en el historial de notificaciones
         val openApp = PendingIntent.getActivity(
             context, notificationId,
-            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            Intent(context, MainActivity::class.java)
+                .putExtra(PendingNotificationOpen.EXTRA_OPEN, true)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
         val notification = NotificationCompat.Builder(context, RoutineReminderScheduler.CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_popup_reminder)
-            .setContentTitle("Es hora de: $title")
-            .setContentText(if (pet.isNullOrBlank()) priority else "$pet · $priority")
+            .setContentTitle(contentTitle)
+            .setContentText(contentText)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setContentIntent(openApp)

@@ -53,6 +53,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.huellario.data.model.PetDto
 import com.example.huellario.data.model.RoutineDto
 import com.example.huellario.data.model.UserDto
+import com.example.huellario.reminders.NotificationHistory
 import com.example.huellario.ui.components.AccentButton
 import com.example.huellario.ui.components.CategoryIcon
 import com.example.huellario.ui.components.HBanner
@@ -88,6 +89,7 @@ fun HomeScreen(
     onNavigateToRoutines: () -> Unit,
     onNavigateToProfile: () -> Unit,
     onNavigateToCalendar: () -> Unit,
+    onOpenNotifications: () -> Unit,
     onAddPetClick: () -> Unit,
     onAddRoutineClick: () -> Unit,
     onPetClick: (Int) -> Unit,
@@ -134,8 +136,8 @@ fun HomeScreen(
                 HIconButton(
                     Icons.Rounded.Notifications,
                     "Notificaciones",
-                    onClick = { bannerVisible = true },
-                    badge = pending.isNotEmpty()
+                    onClick = onOpenNotifications,
+                    badge = NotificationHistory.hasUnread
                 )
             }
 

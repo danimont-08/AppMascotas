@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -30,6 +31,9 @@ import com.example.huellario.ui.components.tabForRoute
 import com.example.huellario.ui.screens.assistant.AssistantScreen
 import com.example.huellario.ui.screens.assistant.AssistantViewModel
 import com.example.huellario.ui.screens.home.HomeScreen
+import com.example.huellario.ui.screens.notifications.NotificationsScreen
+import com.example.huellario.reminders.NotificationHistory
+import com.example.huellario.reminders.PendingNotificationOpen
 import com.example.huellario.ui.screens.login.LoginScreen
 import com.example.huellario.ui.screens.pets.PetDetailScreen
 import com.example.huellario.ui.screens.pets.PetFormScreen
@@ -89,10 +93,21 @@ fun HuellarioNavGraph(
 
     fun handleLogout() {
         TokenManager.getInstance(context).clearToken()
+        NotificationHistory.clear()
         ViewModelProvider(activity)[AssistantViewModel::class.java].reset()
         setUser(null)
         navController.navigate(NavRoutes.LOGIN) {
             popUpTo(0) { inclusive = true }
+        }
+    }
+
+    // Si se tocó una notificación del sistema se abre el historial, en cuanto haya sesión iniciada
+    val openNotificationsRequested = PendingNotificationOpen.requested
+    LaunchedEffect(currentRoute, openNotificationsRequested) {
+        val loggedIn = currentRoute != null && currentRoute !in setOf(NavRoutes.SPLASH, NavRoutes.LOGIN, NavRoutes.REGISTER)
+        if (openNotificationsRequested && loggedIn) {
+            PendingNotificationOpen.requested = false
+            navController.navigate(NavRoutes.NOTIFICATIONS) { launchSingleTop = true }
         }
     }
 
@@ -156,6 +171,7 @@ fun HuellarioNavGraph(
                     onNavigateToRoutines = { navigateToTab(NavRoutes.ROUTINES) },
                     onNavigateToProfile = { navController.navigate(NavRoutes.PROFILE) },
                     onNavigateToCalendar = { navController.navigate(NavRoutes.ROUTINE_CALENDAR) },
+                    onOpenNotifications = { navController.navigate(NavRoutes.NOTIFICATIONS) { launchSingleTop = true } },
                     onAddPetClick = { navController.navigate(NavRoutes.petForm()) },
                     onAddRoutineClick = { navController.navigate(NavRoutes.routineForm()) },
                     onPetClick = { petId -> navController.navigate(NavRoutes.petDetail(petId)) }
@@ -266,6 +282,14 @@ fun HuellarioNavGraph(
                     routineId = routineId,
                     defaultPetId = defaultPetId,
                     onNavigateBack = { navController.popBackStack() }
+                )
+            }
+
+            composable(NavRoutes.NOTIFICATIONS) {
+                NotificationsScreen(
+                    onNavigateBack = {
+                        if (!navController.popBackStack()) navigateToTab(NavRoutes.HOME)
+                    }
                 )
             }
 
