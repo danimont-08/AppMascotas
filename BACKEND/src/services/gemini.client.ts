@@ -8,8 +8,12 @@ export interface GeminiMessage {
 }
 
 const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
-const FALLBACK_MODEL = 'gemini-2.5-flash';
-const TIMEOUT_MS = 25_000;
+// Modelos gratuitos de respaldo: si uno está saturado (503), sin cuota (429) o no existe (404), se prueba el siguiente.
+const FALLBACK_MODELS = ['gemini-flash-lite-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+const TIMEOUT_MS = 12_000;
+const RETRY_DELAY_MS = 800;
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const UNAVAILABLE = 'El asistente no está disponible en este momento. Intenta de nuevo en un rato.';
 
@@ -43,31 +47,36 @@ export const geminiClient = {
       generationConfig: { temperature: 0.6 },
     });
 
-    let model = env.geminiModel;
+    const models = [env.geminiModel, ...FALLBACK_MODELS.filter((m) => m !== env.geminiModel)];
     let keyMode: KeyMode = 'header';
     let response: Response | null = null;
     let detail = '';
 
-    // Hasta 3 intentos: si el modelo no existe se usa otro, y si Google rechaza la clave
-    // en la cabecera se prueba enviándola como ?key= (las claves nuevas "AQ." a veces lo necesitan).
-    for (let attempt = 0; attempt < 3; attempt += 1) {
+    // Recorre los modelos: si Google rechaza la clave en la cabecera se repite con ?key= (claves nuevas "AQ."),
+    // y si el modelo está saturado, sin cuota o no existe, se pasa al siguiente modelo gratuito.
+    for (let i = 0; i < models.length; i += 1) {
+      const model = models[i];
       try {
         response = await callGemini(model, keyMode, body);
       } catch (error) {
-        console.error('[asistente] No se pudo conectar con Gemini:', error);
-        throw new ApiError(503, UNAVAILABLE);
+        console.error(`[asistente] No se pudo conectar con Gemini (modelo ${model}):`, error);
+        response = null;
+        detail = '';
+        if (i < models.length - 1) await wait(RETRY_DELAY_MS);
+        continue;
       }
       if (response.ok) break;
 
       detail = await response.text().catch(() => '');
       console.error(`[asistente] Gemini respondió ${response.status} (modelo ${model}, clave por ${keyMode}): ${detail.slice(0, 800)}`);
 
-      if (response.status === 404 && model !== FALLBACK_MODEL) {
-        model = FALLBACK_MODEL;
-        continue;
-      }
       if ((response.status === 401 || response.status === 403) && keyMode === 'header') {
         keyMode = 'query';
+        i -= 1; // mismo modelo, otra forma de enviar la clave
+        continue;
+      }
+      if ([404, 429, 500, 503].includes(response.status) && i < models.length - 1) {
+        if (response.status !== 404) await wait(RETRY_DELAY_MS);
         continue;
       }
       break;
@@ -75,6 +84,9 @@ export const geminiClient = {
 
     if (!response || !response.ok) {
       const status = response?.status ?? 0;
+      if (status === 0) {
+        throw new ApiError(503, UNAVAILABLE);
+      }
       if (status === 429) {
         // Se agotó la cuota gratuita (por minuto o por día).
         throw new ApiError(503, 'El asistente está descansando un momento 😺. Intenta de nuevo más tarde.');
@@ -87,6 +99,9 @@ export const geminiClient = {
       }
       if (status === 400 && /location is not supported|FAILED_PRECONDITION/i.test(detail)) {
         throw new ApiError(503, 'Gemini no está disponible para esta cuenta o país en el nivel gratuito.');
+      }
+      if (status === 503 || status === 500) {
+        throw new ApiError(503, 'Gemini está muy ocupado en este momento 😿. Intenta de nuevo en unos minutos.');
       }
       throw new ApiError(503, UNAVAILABLE);
     }

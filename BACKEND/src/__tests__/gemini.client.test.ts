@@ -43,14 +43,29 @@ describe('geminiClient', () => {
       .mockResolvedValueOnce(new Response('{}', { status: 404 }))
       .mockResolvedValueOnce(okResponse('ok'));
     await geminiClient.generate('sys', [{ role: 'user', text: 'hola' }]);
-    expect(fetchMock.mock.calls[1][0]).toContain('gemini-2.5-flash');
+    expect(fetchMock.mock.calls[1][0]).toContain('gemini-flash-lite-latest');
+  });
+
+  it('tries the next free model when Gemini is overloaded', async () => {
+    fetchMock
+      .mockResolvedValueOnce(new Response('{"error":{"code":503}}', { status: 503 }))
+      .mockResolvedValueOnce(new Response('{"error":{"code":503}}', { status: 503 }))
+      .mockResolvedValueOnce(okResponse('ok'));
+    await expect(geminiClient.generate('sys', [{ role: 'user', text: 'hola' }])).resolves.toBe('ok');
+    expect(fetchMock.mock.calls[2][0]).toContain('gemini-2.5-flash');
+  });
+
+  it('explains when every model is overloaded', async () => {
+    fetchMock.mockImplementation(async () => new Response('{}', { status: 503 }));
+    await expect(geminiClient.generate('sys', [{ role: 'user', text: 'x' }])).rejects.toThrow(/muy ocupado/);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
   });
 
   it('explains an invalid key and an exhausted quota', async () => {
     fetchMock.mockResolvedValue(new Response('{}', { status: 401 }));
     await expect(geminiClient.generate('sys', [{ role: 'user', text: 'x' }])).rejects.toThrow(/rechazó la clave/);
     fetchMock.mockReset();
-    fetchMock.mockResolvedValueOnce(new Response('{}', { status: 429 }));
+    fetchMock.mockImplementation(async () => new Response('{}', { status: 429 }));
     await expect(geminiClient.generate('sys', [{ role: 'user', text: 'x' }])).rejects.toThrow(/descansando/);
   });
 });
