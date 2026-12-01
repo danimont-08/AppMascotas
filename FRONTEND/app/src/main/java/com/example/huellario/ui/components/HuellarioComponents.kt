@@ -842,7 +842,8 @@ fun FillScrollColumn(
     content: @Composable ColumnScope.() -> Unit
 ) {
     androidx.compose.foundation.layout.BoxWithConstraints(modifier) {
-        val minHeight = maxHeight
+        // Si el padre no limita el alto (p. ej. otro scroll), no se fuerza un alto mínimo infinito
+        val minHeight = if (constraints.hasBoundedHeight) maxHeight else 0.dp
         Column(
             verticalArrangement = verticalArrangement,
             horizontalAlignment = horizontalAlignment,

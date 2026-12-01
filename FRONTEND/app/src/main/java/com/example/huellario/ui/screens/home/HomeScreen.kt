@@ -345,7 +345,7 @@ private fun NextRoutineCarousel(
         pageSpacing = 12.dp,
         contentPadding = PaddingValues(horizontal = 20.dp)
     ) { page ->
-        val (petId, petRoutines) = groups[page]
+        val (petId, petRoutines) = groups.getOrNull(page) ?: return@HorizontalPager
         val pet = pets.firstOrNull { it.id == petId }
         val next = petRoutines.filterNot { it.isDone() }.minByOrNull { it.scheduledTime }
         NextRoutineCard(

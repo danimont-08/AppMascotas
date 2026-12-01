@@ -48,7 +48,7 @@ import com.example.huellario.ui.theme.Huellario
 import com.example.huellario.ui.theme.Nunito
 
 /**
- * Inicio de sesión: perrito y gatito animados, "hola, humano." y el botón "woof".
+ * Inicio de sesión: perrito y gatito animados, "Hola, humano." y el botón "woof".
  */
 @Composable
 fun LoginScreen(
@@ -89,7 +89,7 @@ fun LoginScreen(
         }
 
         Text(
-            "hola, humano.",
+            "Hola, humano.",
             fontFamily = Fredoka,
             fontWeight = FontWeight.Bold,
             fontSize = 58.sp,

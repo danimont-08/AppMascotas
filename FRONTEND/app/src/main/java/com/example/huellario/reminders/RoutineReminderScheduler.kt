@@ -12,6 +12,8 @@ import com.example.huellario.data.model.RoutineDto
 import com.example.huellario.data.remote.TokenManager
 import com.example.huellario.data.repository.PetRepository
 import com.example.huellario.data.repository.RoutineRepository
+import android.util.Log
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -40,7 +42,11 @@ object RoutineReminderScheduler {
     /** Las horas de las rutinas se guardan en hora de Colombia. */
     private val zone: ZoneId = ZoneId.of("America/Bogota")
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    // Un error al programar recordatorios nunca debe cerrar la app: se registra y se ignora
+    private val errorHandler = CoroutineExceptionHandler { _, error ->
+        Log.e("Recordatorios", "No se pudieron programar los recordatorios", error)
+    }
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + errorHandler)
     private var appContext: Context? = null
     private var pendingRefresh: Job? = null
 
@@ -99,8 +105,10 @@ object RoutineReminderScheduler {
                 if (!triggerAt.isAfter(now)) continue
 
                 val requestCode = requestCodeFor(routine.id, date)
-                schedule(context, requestCode, triggerAt.toInstant().toEpochMilli(), routine, petNames[routine.petId])
-                codes += requestCode.toString()
+                val scheduled = runCatching {
+                    schedule(context, requestCode, triggerAt.toInstant().toEpochMilli(), routine, petNames[routine.petId])
+                }.onFailure { Log.e("Recordatorios", "No se pudo programar la rutina ${routine.id}", it) }
+                if (scheduled.isSuccess) codes += requestCode.toString()
             }
         }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putStringSet(KEY_CODES, codes).apply()
@@ -130,8 +138,9 @@ object RoutineReminderScheduler {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val alarmManager = context.getSystemService(AlarmManager::class.java)
         prefs.getStringSet(KEY_CODES, emptySet()).orEmpty().forEach { code ->
+            val requestCode = code.toIntOrNull() ?: return@forEach
             val pendingIntent = PendingIntent.getBroadcast(
-                context, code.toInt(), Intent(context, RoutineReminderReceiver::class.java),
+                context, requestCode, Intent(context, RoutineReminderReceiver::class.java),
                 PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
             )
             if (pendingIntent != null) {
@@ -154,6 +163,9 @@ object RoutineReminderScheduler {
         if (date.isBefore(start) || (end != null && date.isAfter(end))) return false
 
         val weekday = date.dayOfWeek.value % 7 // domingo = 0
+        // Gson puede dejar en null campos que Kotlin declara no nulos si el backend no los envía
+        @Suppress("SENSELESS_COMPARISON")
+        if (frequency == null) return false
         return when (frequency.uppercase()) {
             "DIARIA" -> true
             "SEMANAL" -> date.dayOfWeek == start.dayOfWeek
