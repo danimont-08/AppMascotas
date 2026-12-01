@@ -1,6 +1,8 @@
 package com.example.huellario.ui.screens.pets
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.ImageDecoder
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -11,7 +13,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 
@@ -143,12 +147,14 @@ class PetFormViewModel(
                 is ApiResult.Success -> {
                     val savedPet = result.data
                     if (currentState.photoUri != null) {
-                        val mimeType = context.contentResolver.getType(currentState.photoUri) ?: "image/jpeg"
-                        val imageFile = getFileFromUri(context, currentState.photoUri, mimeType)
+                        // Se convierte siempre a un JPEG liviano: el backend solo acepta JPEG/PNG/WebP de hasta 5 MB,
+                        // y las fotos del celular pueden ser HEIC o pesar mucho más.
+                        val imageFile = withContext(Dispatchers.IO) { compressPhoto(context, currentState.photoUri) }
                         val uploadError = when {
                             imageFile == null -> "No se pudo leer la foto seleccionada"
-                            else -> (petRepository.uploadPetPhoto(savedPet.id, imageFile, mimeType) as? ApiResult.Error)?.message
+                            else -> (petRepository.uploadPetPhoto(savedPet.id, imageFile, "image/jpeg") as? ApiResult.Error)?.message
                         }
+                        imageFile?.delete()
                         if (uploadError != null) {
                             // La mascota ya quedó guardada; si se vuelve a guardar, se edita en lugar de duplicarla
                             _uiState.update {
@@ -174,29 +180,38 @@ class PetFormViewModel(
         }
     }
 
-    private fun getFileFromUri(context: Context, uri: Uri, mimeType: String): File? {
-        return try {
-            val contentResolver = context.contentResolver
-            val extension = when (mimeType.lowercase()) {
-                "image/png" -> "png"
-                "image/webp" -> "webp"
-                else -> "jpg"
+    /**
+     * Lee la foto elegida (JPEG, PNG, WebP, HEIC...), la reduce a máximo [MaxPhotoSide] px por lado
+     * y la guarda como JPEG en caché. Devuelve null si no se pudo leer.
+     */
+    private fun compressPhoto(context: Context, uri: Uri): File? = try {
+        val source = ImageDecoder.createSource(context.contentResolver, uri)
+        val bitmap = ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+            val largest = maxOf(info.size.width, info.size.height)
+            if (largest > MaxPhotoSide) {
+                val scale = MaxPhotoSide.toFloat() / largest
+                decoder.setTargetSize(
+                    (info.size.width * scale).toInt().coerceAtLeast(1),
+                    (info.size.height * scale).toInt().coerceAtLeast(1)
+                )
             }
-            val file = File(context.cacheBufferDir(), "pet_temp_${System.currentTimeMillis()}.$extension")
-            val inputStream = contentResolver.openInputStream(uri) ?: return null
-            val outputStream = FileOutputStream(file)
-            inputStream.copyTo(outputStream)
-            inputStream.close()
-            outputStream.close()
-            file
-        } catch (e: Exception) {
-            null
         }
+        val file = File(context.cacheBufferDir(), "mascota_${System.currentTimeMillis()}.jpg")
+        FileOutputStream(file).use { out -> bitmap.compress(Bitmap.CompressFormat.JPEG, 85, out) }
+        bitmap.recycle()
+        file
+    } catch (e: Exception) {
+        null
     }
 
     private fun Context.cacheBufferDir(): File {
         val dir = File(cacheDir, "pet_images")
         if (!dir.exists()) dir.mkdirs()
         return dir
+    }
+
+    private companion object {
+        const val MaxPhotoSide = 1600
     }
 }

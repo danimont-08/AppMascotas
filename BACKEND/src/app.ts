@@ -11,6 +11,7 @@ import { testDatabaseConnection } from './config/db';
 import { swaggerSpec } from './docs/swagger';
 import { ApiError } from './utils/errors';
 import { uploadDirectory } from './config/upload';
+import { MulterError } from 'multer';
 
 const app = express();
 
@@ -69,7 +70,20 @@ app.use((err: unknown, req: express.Request, res: express.Response, next: expres
     return res.status(err.statusCode).json({ message: err.message });
   }
 
+  // Errores al subir imágenes (archivo muy grande, tipo no permitido): son del cliente, no del servidor
+  if (err instanceof MulterError) {
+    const message = err.code === 'LIMIT_FILE_SIZE'
+      ? 'La imagen es demasiado grande (máximo 5 MB)'
+      : 'No se pudo procesar la imagen enviada';
+    return res.status(400).json({ message });
+  }
+
+  if (err instanceof Error && req.path.endsWith('/photo')) {
+    return res.status(400).json({ message: err.message });
+  }
+
   if (err instanceof Error) {
+    console.error(err);
     return res.status(500).json({ message: 'Error interno del servidor' });
   }
 
