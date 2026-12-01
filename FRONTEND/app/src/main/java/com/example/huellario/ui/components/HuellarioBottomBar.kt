@@ -54,7 +54,7 @@ fun tabForRoute(route: String?): String? = when {
     route == NavRoutes.HOME -> NavRoutes.HOME
     route == NavRoutes.PETS -> NavRoutes.PETS
     route.startsWith(NavRoutes.ASSISTANT_TAB) -> NavRoutes.ASSISTANT_TAB
-    route.startsWith("routines") || route == NavRoutes.ROUTINE_CALENDAR -> NavRoutes.ROUTINES
+    route.startsWith("routines") || route.startsWith("pet_routines") || route == NavRoutes.ROUTINE_CALENDAR -> NavRoutes.ROUTINES
     route == NavRoutes.SETTINGS || route == NavRoutes.PROFILE -> NavRoutes.SETTINGS
     else -> null
 }

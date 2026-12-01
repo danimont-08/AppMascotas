@@ -44,9 +44,11 @@ class AssistantViewModel(
     private var initialized = false
 
     fun init(initialPetId: Int?) {
-        if (initialized) return
-        initialized = true
-        _uiState.update { it.copy(selectedPetId = initialPetId) }
+        if (!initialized) {
+            initialized = true
+            _uiState.update { it.copy(selectedPetId = initialPetId) }
+        }
+        // Se recargan las mascotas cada vez que se abre, por si agregaste o borraste alguna
         viewModelScope.launch {
             val result = petRepository.getPets()
             if (result is ApiResult.Success) {
@@ -86,6 +88,12 @@ class AssistantViewModel(
                 it.copy(messages = if (bubble != null) it.messages + bubble else it.messages, isSending = false)
             }
         }
+    }
+
+    /** Al cerrar sesión: olvida la conversación y las mascotas del usuario anterior. */
+    fun reset() {
+        initialized = false
+        _uiState.value = AssistantUiState()
     }
 
     fun clearConversation() {

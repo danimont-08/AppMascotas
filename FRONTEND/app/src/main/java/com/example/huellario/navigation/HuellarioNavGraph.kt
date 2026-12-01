@@ -1,5 +1,6 @@
 package com.example.huellario.navigation
 
+import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -15,6 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -24,6 +27,7 @@ import com.example.huellario.data.remote.TokenManager
 import com.example.huellario.ui.components.HuellarioBottomBar
 import com.example.huellario.ui.components.tabForRoute
 import com.example.huellario.ui.screens.assistant.AssistantScreen
+import com.example.huellario.ui.screens.assistant.AssistantViewModel
 import com.example.huellario.ui.screens.home.HomeScreen
 import com.example.huellario.ui.screens.login.LoginScreen
 import com.example.huellario.ui.screens.pets.PetDetailScreen
@@ -49,6 +53,7 @@ fun HuellarioNavGraph(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val activity = context as ComponentActivity
     var loggedUserName by rememberSaveable { mutableStateOf<String?>(null) }
     var loggedUserEmail by rememberSaveable { mutableStateOf<String?>(null) }
     var loggedUserId by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -66,17 +71,24 @@ fun HuellarioNavGraph(
     val imeVisible = WindowInsets.isImeVisible
     val showBottomBar = tabForRoute(currentRoute) != null && !imeVisible
 
+    // Cada pestaña abre siempre su pantalla principal. Antes se restauraba el estado guardado y,
+    // si estabas en una subpantalla (Mi perfil, Calendario...), tocar la pestaña no hacía nada.
     fun navigateToTab(route: String) {
+        if (route == NavRoutes.HOME) {
+            if (!navController.popBackStack(NavRoutes.HOME, inclusive = false)) {
+                navController.navigate(NavRoutes.HOME) { launchSingleTop = true }
+            }
+            return
+        }
         navController.navigate(route) {
-            // Inicio es la raíz después de iniciar sesión
-            popUpTo(NavRoutes.HOME) { saveState = true }
+            popUpTo(NavRoutes.HOME)
             launchSingleTop = true
-            restoreState = true
         }
     }
 
     fun handleLogout() {
         TokenManager.getInstance(context).clearToken()
+        ViewModelProvider(activity)[AssistantViewModel::class.java].reset()
         setUser(null)
         navController.navigate(NavRoutes.LOGIN) {
             popUpTo(0) { inclusive = true }
@@ -90,7 +102,7 @@ fun HuellarioNavGraph(
                 HuellarioBottomBar(
                     currentRoute = currentRoute,
                     onNavigateToRoute = { route ->
-                        if (currentRoute != route) navigateToTab(route)
+                        navigateToTab(route)
                     }
                 )
             }
@@ -182,6 +194,8 @@ fun HuellarioNavGraph(
                 val petId = backStackEntry.arguments?.getInt("petId")?.takeIf { it != -1 }
                 AssistantScreen(
                     initialPetId = petId,
+                    // Como pestaña, la conversación se guarda aunque cambies de pestaña
+                    viewModel = if (petId == null) viewModel(viewModelStoreOwner = activity) else viewModel(),
                     onNavigateBack = {
                         if (!navController.popBackStack()) navigateToTab(NavRoutes.HOME)
                     }
