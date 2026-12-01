@@ -14,6 +14,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.lifecycle.ViewModelProvider
@@ -71,18 +72,18 @@ fun HuellarioNavGraph(
     val imeVisible = WindowInsets.isImeVisible
     val showBottomBar = tabForRoute(currentRoute) != null && !imeVisible
 
-    // Cada pestaña abre siempre su pantalla principal. Antes se restauraba el estado guardado y,
-    // si estabas en una subpantalla (Mi perfil, Calendario...), tocar la pestaña no hacía nada.
+    val focusManager = LocalFocusManager.current
+
+    // La barra SIEMPRE lleva a la pestaña: se limpia toda la pila y se deja Inicio abajo,
+    // así el botón atrás desde cualquier pestaña vuelve a Inicio y nunca queda una pantalla "pegada".
     fun navigateToTab(route: String) {
-        if (route == NavRoutes.HOME) {
-            if (!navController.popBackStack(NavRoutes.HOME, inclusive = false)) {
-                navController.navigate(NavRoutes.HOME) { launchSingleTop = true }
-            }
-            return
+        focusManager.clearFocus(force = true) // cierra el teclado si estaba abierto
+        if (currentRoute == route) return // ya estás en la pantalla principal de esa pestaña
+        navController.navigate(NavRoutes.HOME) {
+            popUpTo(navController.graph.id) { inclusive = true }
         }
-        navController.navigate(route) {
-            popUpTo(NavRoutes.HOME)
-            launchSingleTop = true
+        if (route != NavRoutes.HOME) {
+            navController.navigate(route) { launchSingleTop = true }
         }
     }
 
