@@ -31,14 +31,16 @@ object ApiConfig {
 
     fun resolveImageUrl(photoUrl: String?): String? {
         if (photoUrl.isNullOrBlank()) return null
-        val baseWithoutApi = baseUrl.removeSuffix("api/")
+        val server = baseUrl.removeSuffix("api/").removeSuffix("/")
+        // Las fotos subidas viven en /uploads del backend. El backend guarda la URL completa con la
+        // dirección que tenía al subirla (localhost, una IP de Wi-Fi vieja...), así que se reescribe
+        // siempre con la dirección actual para que la foto cargue en el emulador o en el celular.
+        val uploadsIndex = photoUrl.indexOf("/uploads/")
+        if (uploadsIndex >= 0) return server + photoUrl.substring(uploadsIndex)
         return if (photoUrl.startsWith("http")) {
             photoUrl
-                .replace("http://localhost:3000", baseWithoutApi.removeSuffix("/"))
-                .replace("http://127.0.0.1:3000", baseWithoutApi.removeSuffix("/"))
-                .replace("https://localhost:3000", baseWithoutApi.removeSuffix("/"))
         } else {
-            "${baseWithoutApi.removeSuffix("/")}/${photoUrl.removePrefix("/")}"
+            "$server/${photoUrl.removePrefix("/")}"
         }
     }
 }
