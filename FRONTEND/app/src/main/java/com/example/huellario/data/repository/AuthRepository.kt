@@ -9,6 +9,7 @@ import com.example.huellario.data.model.RegisterRequest
 import com.example.huellario.data.remote.AuthApiService
 import com.example.huellario.data.remote.HealthApiService
 import com.example.huellario.data.remote.RetrofitClient
+import com.example.huellario.reminders.RoutineReminderScheduler
 import com.example.huellario.data.remote.TokenManager
 import com.google.gson.Gson
 import retrofit2.Response
@@ -48,6 +49,7 @@ class AuthRepository(
             val token = result.data.token
             tokenManager?.saveToken(token)
             RetrofitClient.setTokenProvider { token }
+            RoutineReminderScheduler.requestRefresh() // con sesión iniciada ya se pueden programar
         }
         return result
     }
@@ -66,6 +68,7 @@ class AuthRepository(
             val token = result.data.token
             tokenManager?.saveToken(token)
             RetrofitClient.setTokenProvider { token }
+            RoutineReminderScheduler.requestRefresh() // con sesión iniciada ya se pueden programar
         }
         return result
     }

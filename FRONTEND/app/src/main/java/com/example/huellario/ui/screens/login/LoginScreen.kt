@@ -73,7 +73,7 @@ fun LoginScreen(
             .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding(),
-        contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 72.dp, bottom = 24.dp)
+        contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 160.dp, bottom = 24.dp)
     ) {
         // Perrito y gatito juntitos
         Row(

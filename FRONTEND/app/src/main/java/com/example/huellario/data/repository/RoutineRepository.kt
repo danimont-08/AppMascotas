@@ -7,6 +7,7 @@ import com.example.huellario.data.model.RoutineDto
 import com.example.huellario.data.model.RoutineLogRequest
 import com.example.huellario.data.model.RoutineRequest
 import com.example.huellario.data.remote.RetrofitClient
+import com.example.huellario.reminders.RoutineReminderScheduler
 import com.example.huellario.data.remote.RoutineApiService
 import com.google.gson.Gson
 import retrofit2.Response
@@ -47,6 +48,7 @@ class RoutineRepository(
         return try {
             val response = apiService.createRoutine(request)
             if (response.isSuccessful && response.body() != null) {
+                RoutineReminderScheduler.requestRefresh() // recalcula los recordatorios
                 ApiResult.Success(response.body()!!)
             } else {
                 ApiResult.Error(parseErrorMessage(response), response.code())
@@ -73,6 +75,7 @@ class RoutineRepository(
         return try {
             val response = apiService.updateRoutine(id, request)
             if (response.isSuccessful && response.body() != null) {
+                RoutineReminderScheduler.requestRefresh() // recalcula los recordatorios
                 ApiResult.Success(response.body()!!)
             } else {
                 ApiResult.Error(parseErrorMessage(response), response.code())
@@ -86,6 +89,7 @@ class RoutineRepository(
         return try {
             val response = apiService.deleteRoutine(id)
             if (response.isSuccessful) {
+                RoutineReminderScheduler.requestRefresh() // recalcula los recordatorios
                 ApiResult.Success(Unit)
             } else {
                 ApiResult.Error(parseErrorMessage(response), response.code())
@@ -107,6 +111,7 @@ class RoutineRepository(
                 RoutineLogRequest(routineId = routineId, logDate = logDate, status = backendStatus, notes = notes)
             )
             if (response.isSuccessful) {
+                RoutineReminderScheduler.requestRefresh() // recalcula los recordatorios
                 ApiResult.Success(Unit)
             } else {
                 ApiResult.Error(parseErrorMessage(response), response.code())

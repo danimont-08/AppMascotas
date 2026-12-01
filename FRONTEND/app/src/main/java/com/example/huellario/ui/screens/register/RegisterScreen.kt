@@ -91,7 +91,7 @@ fun RegisterScreen(
 
             FillScrollColumn(
                 verticalArrangement = Arrangement.spacedBy(18.dp),
-                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 44.dp, bottom = 24.dp),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 110.dp, bottom = 24.dp),
                 modifier = Modifier.weight(1f)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {

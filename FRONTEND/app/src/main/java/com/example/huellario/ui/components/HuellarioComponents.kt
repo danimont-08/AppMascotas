@@ -855,3 +855,57 @@ fun FillScrollColumn(
         )
     }
 }
+
+@Composable
+fun HuellarioButton(
+    text: String,
+    isLoading: Boolean = false,
+    onClick: () -> Unit
+) {
+    AccentButton(text = text, onClick = onClick, modifier = Modifier.fillMaxWidth())
+}
+
+@Composable
+fun HuellarioFormCard(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    HCard(modifier = modifier, content = content)
+}
+
+@Composable
+fun HuellarioTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    isError: Boolean = false,
+    errorMessage: String? = null
+) {
+    HField(
+        value = value,
+        onValueChange = onValueChange,
+        label = label,
+        modifier = modifier,
+        keyboardOptions = keyboardOptions,
+        errorMessage = errorMessage
+    )
+}
+
+@Composable
+fun PickerField(
+    value: String,
+    label: String,
+    placeholder: String,
+    icon: ImageVector,
+    onClick: () -> Unit
+) {
+    HPickerField(
+        value = value,
+        label = label,
+        placeholder = placeholder,
+        onClick = onClick
+    )
+}
+

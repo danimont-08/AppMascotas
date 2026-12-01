@@ -114,3 +114,23 @@ val ClaroColors = HuellarioColors(
 
 /** Color de la tarjeta de peso en el perfil de la mascota (fijo en ambos modos). */
 val PesoGold = Color(0xFFB9893B)
+
+val BlancoPuro = Color(0xFFFFFFFF)
+val ErrorRed = Color(0xFFE0533F)
+val ErrorContainerRed = Color(0x38E0533F)
+val FondoClaro = Color(0xFFF6F2EC)
+val TextoCharcoal = Color(0xFF2E2621)
+val TextoMuted = Color(0xFF6B5D51)
+val VioletaPrincipal = Color(0xFF7B6CA8)
+val AzulCielo = Color(0xFFDAEDF8)
+val AzulSuave = Color(0xFF477489)
+
+val Violeta50 = Color(0xFFF5F3FF)
+val Violeta100 = Color(0xFFEDE9FE)
+val Violeta200 = Color(0xFFDDD6FE)
+val Violeta300 = Color(0xFFC4B5FD)
+val Violeta600 = Color(0xFF7C3AED)
+val Violeta700 = Color(0xFF6D28D9)
+val Violeta800 = Color(0xFF5B21B6)
+val Violeta900 = Color(0xFF4C1D95)
+
