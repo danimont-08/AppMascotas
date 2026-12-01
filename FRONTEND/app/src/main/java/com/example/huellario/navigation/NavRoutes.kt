@@ -4,9 +4,11 @@ package com.example.huellario.navigation
  * Constantes centralizadas para la navegación de la aplicación Huellario.
  */
 object NavRoutes {
+    const val SPLASH = "splash"
     const val LOGIN = "login"
     const val REGISTER = "register"
     const val HOME = "home"
+    const val SETTINGS = "settings"
     const val PROFILE = "profile"
     const val PETS = "pets"
     const val PET_DETAIL = "pet_detail/{id}"

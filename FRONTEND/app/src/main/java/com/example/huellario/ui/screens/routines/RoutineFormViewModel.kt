@@ -188,4 +188,20 @@ class RoutineFormViewModel(
             }
         }
     }
+
+    /** Elimina la rutina que se está editando. */
+    fun deleteRoutine(onSuccess: () -> Unit) {
+        val id = _uiState.value.routineId ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            when (val result = routineRepository.deleteRoutine(id)) {
+                is ApiResult.Success -> {
+                    _uiState.update { it.copy(isLoading = false) }
+                    onSuccess()
+                }
+                is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, errorMessage = result.message) }
+                else -> Unit
+            }
+        }
+    }
 }

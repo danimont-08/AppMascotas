@@ -1,68 +1,78 @@
 package com.example.huellario.ui.screens.routines
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.material.icons.filled.Schedule
-import com.example.huellario.ui.components.PickerField
-import com.example.huellario.ui.components.TimeWheelSheet
-import java.time.LocalTime
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.huellario.ui.components.HuellarioButton
-import com.example.huellario.ui.components.HuellarioFormCard
-import com.example.huellario.ui.components.HuellarioTextField
-import com.example.huellario.ui.theme.AzulSuave
-import com.example.huellario.ui.theme.BlancoPuro
-import com.example.huellario.ui.theme.ErrorContainerRed
-import com.example.huellario.ui.theme.ErrorRed
-import com.example.huellario.ui.theme.FondoClaro
-import com.example.huellario.ui.theme.TextoCharcoal
-import com.example.huellario.ui.theme.VioletaPrincipal
+import com.example.huellario.ui.components.CtaButton
+import com.example.huellario.ui.components.DateWheelSheet
+import com.example.huellario.ui.components.FillScrollColumn
+import com.example.huellario.ui.components.HBackTopBar
+import com.example.huellario.ui.components.HChip
+import com.example.huellario.ui.components.HErrorBox
+import com.example.huellario.ui.components.HField
+import com.example.huellario.ui.components.HLabel
+import com.example.huellario.ui.components.HPickerField
+import com.example.huellario.ui.components.HSub
+import com.example.huellario.ui.components.PetAvatar
+import com.example.huellario.ui.components.PriorityTag
+import com.example.huellario.ui.components.RoutineCategories
+import com.example.huellario.ui.components.TimeWheelSheet
+import com.example.huellario.ui.theme.Fredoka
+import com.example.huellario.ui.theme.Huellario
+import com.example.huellario.ui.theme.Nunito
+import com.example.huellario.ui.util.formatTime
+import com.example.huellario.ui.util.parseDate
+import com.example.huellario.ui.util.shortDate
+import com.example.huellario.ui.util.today
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 
 /**
- * Pantalla de formulario para crear o editar una rutina.
+ * Crear o editar una rutina: mascota (con su foto o ilustración), nombre, categoría,
+ * prioridad, frecuencia, hora y notas.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RoutineFormScreen(
     routineId: Int? = null,
@@ -71,289 +81,214 @@ fun RoutineFormScreen(
     viewModel: RoutineFormViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val scrollState = rememberScrollState()
+    val colors = Huellario.colors
+    var showTimeSheet by remember { mutableStateOf(false) }
+    var showDateSheet by remember { mutableStateOf(false) }
+    var showDeleteDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(routineId, defaultPetId) {
         viewModel.initForm(routineId, defaultPetId)
     }
 
-    Scaffold(
-        containerColor = FondoClaro,
-        modifier = Modifier.fillMaxSize()
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .imePadding()
+    val selectedTime = runCatching { LocalTime.parse(uiState.scheduledTime.take(5)) }.getOrNull()
+
+    Column(modifier = Modifier.fillMaxSize().background(colors.bg).navigationBarsPadding().imePadding()) {
+        HBackTopBar(
+            title = if (routineId != null) "Editar rutina" else "Nueva rutina",
+            onBack = onNavigateBack
+        )
+
+        FillScrollColumn(
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 32.dp, bottom = 24.dp),
+            modifier = Modifier.weight(1f)
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(scrollState)
-                    .padding(horizontal = 20.dp, vertical = 20.dp)
-            ) {
-                // Header
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Regresar",
-                            tint = VioletaPrincipal
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = if (routineId != null) "Editar Rutina" else "Crear Nueva Rutina",
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.Bold
-                        ),
-                        color = TextoCharcoal
-                    )
-                }
+            HErrorBox(uiState.errorMessage)
 
-                Spacer(modifier = Modifier.height(20.dp))
-
-                if (uiState.errorMessage != null) {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = ErrorContainerRed),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 16.dp)
+            // Mascota asociada
+            Column {
+                HLabel("Mascota asociada *")
+                if (uiState.pets.isEmpty()) {
+                    HSub("Primero registra una mascota para poder crearle rutinas.")
+                } else {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
                     ) {
-                        Text(
-                            text = uiState.errorMessage ?: "",
-                            color = ErrorRed,
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(12.dp)
-                        )
-                    }
-                }
-
-                HuellarioFormCard {
-                    // Mascota Asociada
-                    Text(
-                        text = "Mascota Asociada *",
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontWeight = FontWeight.SemiBold
-                        ),
-                        color = TextoCharcoal
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    if (uiState.pets.isEmpty()) {
-                        Text(
-                            text = "Debes registrar al menos una mascota antes de crear una rutina.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = ErrorRed
-                        )
-                    } else {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            uiState.pets.forEach { pet ->
-                                FilterChip(
-                                    selected = uiState.petId == pet.id,
-                                    onClick = { viewModel.onPetSelected(pet.id) },
-                                    label = { Text(pet.name) },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = VioletaPrincipal,
-                                        selectedLabelColor = BlancoPuro,
-                                        containerColor = AzulSuave,
-                                        labelColor = TextoCharcoal
-                                    )
-                                )
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(20.dp))
-
-                    HuellarioTextField(
-                        value = uiState.title,
-                        onValueChange = { viewModel.onTitleChanged(it) },
-                        label = "Nombre de la actividad * (ej. Dar alimento, Pasear)",
-                        errorMessage = uiState.titleError,
-                        keyboardOptions = KeyboardOptions(
-                            capitalization = KeyboardCapitalization.Sentences,
-                            imeAction = ImeAction.Next
-                        )
-                    )
-
-                    Spacer(modifier = Modifier.height(20.dp))
-
-                    // Categoría
-                    Text(
-                        text = "Categoría *",
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontWeight = FontWeight.SemiBold
-                        ),
-                        color = TextoCharcoal
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    // Categorías generales: Alimentación incluye agua, Higiene incluye limpieza,
-                    // Salud incluye medicación, Actividad incluye ejercicio y paseos, y Juego es para jugar y divertirse.
-                    val categories = listOf(
-                        "ALIMENTACION" to "Alimentación",
-                        "HIGIENE" to "Higiene",
-                        "SALUD" to "Salud",
-                        "ACTIVIDAD" to "Actividad",
-                        "JUEGO" to "Juego",
-                        "OTRO" to "Otro"
-                    )
-
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        categories.chunked(3).forEach { chunk ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                chunk.forEach { (code, label) ->
-                                    FilterChip(
-                                        selected = uiState.category == code,
-                                        onClick = { viewModel.onCategoryChanged(code) },
-                                        label = { Text(label, fontSize = 11.sp) },
-                                        colors = FilterChipDefaults.filterChipColors(
-                                            selectedContainerColor = VioletaPrincipal,
-                                            selectedLabelColor = BlancoPuro,
-                                            containerColor = AzulSuave,
-                                            labelColor = TextoCharcoal
-                                        )
+                        uiState.pets.forEachIndexed { index, pet ->
+                            val selected = uiState.petId == pet.id
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier
+                                    .width(68.dp)
+                                    .clip(CircleShape)
+                                    .clickable(role = Role.RadioButton, onClickLabel = pet.name) { viewModel.onPetSelected(pet.id) }
+                            ) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .size(64.dp)
+                                        .clip(CircleShape)
+                                        .background(if (selected) colors.surface2 else colors.surface)
+                                        .border(if (selected) 3.dp else 2.dp, if (selected) colors.accent else colors.line, CircleShape)
+                                ) {
+                                    PetAvatar(
+                                        photoUrl = pet.photoUrl,
+                                        species = pet.species,
+                                        size = 58.dp,
+                                        illustrationSize = 44.dp,
+                                        contentDescription = "Foto de ${pet.name}"
                                     )
                                 }
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(20.dp))
-
-                    // Prioridad: define el orden en el feed (Alta aparece primero)
-                    Text(
-                        text = "Prioridad *",
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontWeight = FontWeight.SemiBold
-                        ),
-                        color = TextoCharcoal
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    val priorities = listOf(
-                        "ALTA" to "Alta",
-                        "MEDIA" to "Media",
-                        "BAJA" to "Baja"
-                    )
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        priorities.forEach { (code, label) ->
-                            FilterChip(
-                                selected = uiState.priority == code,
-                                onClick = { viewModel.onPriorityChanged(code) },
-                                label = { Text(label, fontSize = 12.sp) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = priorityColor(code),
-                                    selectedLabelColor = BlancoPuro,
-                                    containerColor = AzulSuave,
-                                    labelColor = TextoCharcoal
+                                Text(
+                                    pet.name,
+                                    fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp,
+                                    color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.padding(top = 4.dp)
                                 )
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(20.dp))
-
-                    // Hora con rueda (hora, minutos, a. m./p. m.); no hay hora por defecto
-                    var showTimeSheet by remember { mutableStateOf(false) }
-                    val selectedTime = runCatching { LocalTime.parse(uiState.scheduledTime.take(5)) }.getOrNull()
-
-                    PickerField(
-                        value = selectedTime?.format(DateTimeFormatter.ofPattern("h:mm a", Locale.US))
-                            ?.replace("AM", "a. m.")?.replace("PM", "p. m.") ?: "",
-                        label = "Hora programada *",
-                        placeholder = "Toca para elegir la hora",
-                        icon = Icons.Default.Schedule,
-                        errorMessage = uiState.scheduledTimeError,
-                        onClick = { showTimeSheet = true }
-                    )
-
-                    if (showTimeSheet) {
-                        TimeWheelSheet(
-                            title = "Hora de la rutina",
-                            initialTime = selectedTime,
-                            onDismiss = { showTimeSheet = false },
-                            onConfirm = { time ->
-                                viewModel.onTimeChanged(time.format(DateTimeFormatter.ofPattern("HH:mm")))
-                                showTimeSheet = false
-                            }
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(20.dp))
-
-                    // Frecuencia
-                    Text(
-                        text = "Frecuencia *",
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontWeight = FontWeight.SemiBold
-                        ),
-                        color = TextoCharcoal
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    val frequencies = listOf(
-                        "DIARIA" to "Diaria",
-                        "SEMANAL" to "Semanal",
-                        "UNICA" to "Una sola vez"
-                    )
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        frequencies.forEach { (code, label) ->
-                            FilterChip(
-                                selected = uiState.frequency == code,
-                                onClick = { viewModel.onFrequencyChanged(code) },
-                                label = { Text(label, fontSize = 12.sp) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = VioletaPrincipal,
-                                    selectedLabelColor = BlancoPuro,
-                                    containerColor = AzulSuave,
-                                    labelColor = TextoCharcoal
-                                )
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(20.dp))
-
-                    HuellarioTextField(
-                        value = uiState.description,
-                        onValueChange = { viewModel.onDescriptionChanged(it) },
-                        label = "Notas o instrucciones adicionales (Opcional)",
-                        singleLine = false,
-                        keyboardOptions = KeyboardOptions(
-                            capitalization = KeyboardCapitalization.Sentences,
-                            imeAction = ImeAction.Done
-                        )
-                    )
-
-                    Spacer(modifier = Modifier.height(28.dp))
-
-                    HuellarioButton(
-                        text = if (routineId != null) "Guardar Cambios" else "Crear Rutina",
-                        isLoading = uiState.isLoading,
-                        onClick = {
-                            viewModel.saveRoutine {
-                                onNavigateBack()
                             }
                         }
-                    )
+                    }
+                }
+                uiState.petIdError?.let { Text(it, color = colors.danger, fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp)) }
+            }
+
+            HField(
+                value = uiState.title,
+                onValueChange = viewModel::onTitleChanged,
+                label = "Nombre de la actividad *",
+                placeholder = "Ej. Paseo de la tarde",
+                errorMessage = uiState.titleError,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next)
+            )
+
+            Column {
+                HLabel("Categoría *")
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    RoutineCategories.forEach { cat ->
+                        HChip(cat.label, selected = uiState.category == cat.code, onClick = { viewModel.onCategoryChanged(cat.code) })
+                    }
+                }
+            }
+
+            Column {
+                HLabel("Prioridad *")
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    listOf("BAJA", "MEDIA", "ALTA").forEach { code ->
+                        val selected = uiState.priority == code
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+                                .background(if (selected) colors.accent else colors.surface)
+                                .clickable(role = Role.RadioButton) { viewModel.onPriorityChanged(code) }
+                                .padding(vertical = 14.dp)
+                        ) {
+                            PriorityTag(code, transparent = true, fontSize = 14.sp, textColor = if (selected) colors.onAccent else colors.text)
+                        }
+                    }
+                }
+            }
+
+            Column {
+                HLabel("Frecuencia *")
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("UNICA" to "Una sola vez", "DIARIA" to "Diaria", "SEMANAL" to "Semanal").forEach { (code, label) ->
+                        HChip(label, selected = uiState.frequency == code, ghost = true, onClick = { viewModel.onFrequencyChanged(code) })
+                    }
+                }
+            }
+
+            if (uiState.frequency == "UNICA" || uiState.frequency == "SEMANAL") {
+                HPickerField(
+                    value = parseDate(uiState.startDate)?.let(::shortDate) ?: "",
+                    label = if (uiState.frequency == "UNICA") "Día" else "Empieza el (se repite ese día cada semana)",
+                    placeholder = "Elegir fecha",
+                    onClick = { showDateSheet = true }
+                )
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                HPickerField(
+                    value = selectedTime?.let(::formatTime) ?: "",
+                    label = "Hora *",
+                    placeholder = "Elegir",
+                    onClick = { showTimeSheet = true },
+                    errorMessage = uiState.scheduledTimeError,
+                    modifier = Modifier.weight(1f)
+                )
+                HField(
+                    value = uiState.description,
+                    onValueChange = viewModel::onDescriptionChanged,
+                    label = "Notas",
+                    placeholder = "Opcional",
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Spacer(Modifier.weight(1f))
+
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                CtaButton(
+                    text = if (routineId != null) "Guardar cambios" else "Crear rutina",
+                    isLoading = uiState.isLoading,
+                    onClick = { viewModel.saveRoutine { onNavigateBack() } }
+                )
+                if (routineId != null) {
+                    TextButton(onClick = { showDeleteDialog = true }) {
+                        Text("Eliminar rutina", fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = colors.muted)
+                    }
                 }
             }
         }
+    }
+
+    if (showTimeSheet) {
+        TimeWheelSheet(
+            title = "Hora de la rutina",
+            initialTime = selectedTime,
+            onDismiss = { showTimeSheet = false },
+            onConfirm = { time ->
+                viewModel.onTimeChanged(time.format(DateTimeFormatter.ofPattern("HH:mm")))
+                showTimeSheet = false
+            }
+        )
+    }
+
+    if (showDateSheet) {
+        DateWheelSheet(
+            title = if (uiState.frequency == "UNICA") "Día de la rutina" else "Primer día",
+            initialDate = parseDate(uiState.startDate),
+            onDismiss = { showDateSheet = false },
+            onConfirm = { date ->
+                viewModel.onStartDateChanged(date.toString())
+                showDateSheet = false
+            },
+            minYear = today().year - 1,
+            maxDate = today().plusYears(2)
+        )
+    }
+
+    if (showDeleteDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteDialog = false },
+            containerColor = colors.surface,
+            titleContentColor = colors.text,
+            textContentColor = colors.muted,
+            title = { Text("Eliminar rutina", fontFamily = Fredoka, fontWeight = FontWeight.SemiBold) },
+            text = { Text("¿Seguro que quieres eliminar \"${uiState.title}\"? También se borrará su historial de cumplimiento.", fontFamily = Nunito, fontWeight = FontWeight.SemiBold) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showDeleteDialog = false
+                    viewModel.deleteRoutine { onNavigateBack() }
+                }) { Text("Eliminar", color = colors.danger, fontFamily = Nunito, fontWeight = FontWeight.ExtraBold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteDialog = false }) { Text("Cancelar", color = colors.text, fontFamily = Nunito, fontWeight = FontWeight.ExtraBold) }
+            }
+        )
     }
 }

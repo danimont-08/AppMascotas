@@ -6,11 +6,10 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -20,6 +19,7 @@ import androidx.navigation.navArgument
 import com.example.huellario.data.model.UserDto
 import com.example.huellario.data.remote.TokenManager
 import com.example.huellario.ui.components.HuellarioBottomBar
+import com.example.huellario.ui.components.tabForRoute
 import com.example.huellario.ui.screens.home.HomeScreen
 import com.example.huellario.ui.screens.login.LoginScreen
 import com.example.huellario.ui.screens.pets.PetDetailScreen
@@ -30,9 +30,13 @@ import com.example.huellario.ui.screens.register.RegisterScreen
 import com.example.huellario.ui.screens.routines.RoutineCalendarScreen
 import com.example.huellario.ui.screens.routines.RoutineFormScreen
 import com.example.huellario.ui.screens.routines.RoutinesScreen
+import com.example.huellario.ui.screens.settings.SettingsScreen
+import com.example.huellario.ui.screens.splash.SplashScreen
+import com.example.huellario.ui.theme.Huellario
 
 /**
  * Navegación principal Huellario.
+ * Splash → Login/Registro → pestañas (Inicio, Mascotas, Rutinas, Ajustes).
  */
 @Composable
 fun HuellarioNavGraph(
@@ -40,40 +44,46 @@ fun HuellarioNavGraph(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    var loggedUser by remember { mutableStateOf<UserDto?>(null) }
+    var loggedUserName by rememberSaveable { mutableStateOf<String?>(null) }
+    var loggedUserEmail by rememberSaveable { mutableStateOf<String?>(null) }
+    var loggedUserId by rememberSaveable { mutableStateOf<Int?>(null) }
+    val loggedUser: UserDto? = loggedUserName?.let { UserDto(id = loggedUserId, fullName = it, email = loggedUserEmail.orEmpty()) }
+
+    fun setUser(user: UserDto?) {
+        loggedUserName = user?.fullName
+        loggedUserEmail = user?.email
+        loggedUserId = user?.id
+    }
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
+    val showBottomBar = tabForRoute(currentRoute) != null
 
-    // Rutas que muestran la barra inferior (coincide con prefijo para soportar ?petId=)
-    val isMainTab = currentRoute == NavRoutes.HOME ||
-            currentRoute == NavRoutes.PETS ||
-            currentRoute?.startsWith("routines") == true ||
-            currentRoute == NavRoutes.PROFILE
+    fun navigateToTab(route: String) {
+        navController.navigate(route) {
+            // Inicio es la raíz después de iniciar sesión
+            popUpTo(NavRoutes.HOME) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
 
     fun handleLogout() {
         TokenManager.getInstance(context).clearToken()
-        loggedUser = null
+        setUser(null)
         navController.navigate(NavRoutes.LOGIN) {
             popUpTo(0) { inclusive = true }
         }
     }
 
     Scaffold(
+        containerColor = Huellario.colors.bg,
         bottomBar = {
-            if (isMainTab) {
+            if (showBottomBar) {
                 HuellarioBottomBar(
                     currentRoute = currentRoute,
                     onNavigateToRoute = { route ->
-                        if (route != currentRoute) {
-                            navController.navigate(route) {
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    saveState = true
-                                }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        }
+                        if (currentRoute != route) navigateToTab(route)
                     }
                 )
             }
@@ -82,14 +92,24 @@ fun HuellarioNavGraph(
     ) { innerPadding ->
         NavHost(
             navController = navController,
-            startDestination = NavRoutes.LOGIN,
-            modifier = Modifier.padding(if (isMainTab) innerPadding else PaddingValues())
+            startDestination = NavRoutes.SPLASH,
+            modifier = Modifier.padding(if (showBottomBar) PaddingValues(bottom = innerPadding.calculateBottomPadding()) else PaddingValues())
         ) {
+            composable(NavRoutes.SPLASH) {
+                SplashScreen(
+                    onFinished = {
+                        navController.navigate(NavRoutes.LOGIN) {
+                            popUpTo(NavRoutes.SPLASH) { inclusive = true }
+                        }
+                    }
+                )
+            }
+
             composable(NavRoutes.LOGIN) {
                 LoginScreen(
                     onNavigateToRegister = { navController.navigate(NavRoutes.REGISTER) },
                     onLoginSuccess = { user ->
-                        loggedUser = user
+                        setUser(user)
                         navController.navigate(NavRoutes.HOME) {
                             popUpTo(NavRoutes.LOGIN) { inclusive = true }
                         }
@@ -101,9 +121,9 @@ fun HuellarioNavGraph(
                 RegisterScreen(
                     onNavigateToLogin = { navController.popBackStack() },
                     onRegisterSuccess = { user ->
-                        loggedUser = user
+                        setUser(user)
                         navController.navigate(NavRoutes.HOME) {
-                            popUpTo(NavRoutes.REGISTER) { inclusive = true }
+                            popUpTo(0) { inclusive = true }
                         }
                     }
                 )
@@ -112,10 +132,12 @@ fun HuellarioNavGraph(
             composable(NavRoutes.HOME) {
                 HomeScreen(
                     user = loggedUser,
-                    onNavigateToPets = { navController.navigate(NavRoutes.PETS) },
-                    onNavigateToRoutines = { navController.navigate(NavRoutes.ROUTINES) },
+                    onNavigateToPets = { navigateToTab(NavRoutes.PETS) },
+                    onNavigateToRoutines = { navigateToTab(NavRoutes.ROUTINES) },
                     onNavigateToProfile = { navController.navigate(NavRoutes.PROFILE) },
+                    onNavigateToCalendar = { navController.navigate(NavRoutes.ROUTINE_CALENDAR) },
                     onAddPetClick = { navController.navigate(NavRoutes.petForm()) },
+                    onAddRoutineClick = { navController.navigate(NavRoutes.routineForm()) },
                     onPetClick = { petId -> navController.navigate(NavRoutes.petDetail(petId)) }
                 )
             }
@@ -123,7 +145,8 @@ fun HuellarioNavGraph(
             composable(NavRoutes.PETS) {
                 PetsScreen(
                     onAddPetClick = { navController.navigate(NavRoutes.petForm()) },
-                    onPetClick = { petId -> navController.navigate(NavRoutes.petDetail(petId)) }
+                    onPetClick = { petId -> navController.navigate(NavRoutes.petDetail(petId)) },
+                    onAddRoutineForPet = { petId -> navController.navigate(NavRoutes.routineForm(petId = petId)) }
                 )
             }
 
@@ -165,7 +188,7 @@ fun HuellarioNavGraph(
                 )
             }
 
-            // Rutinas filtradas por mascota (desde PetDetailScreen)
+            // Rutinas filtradas por mascota (desde el perfil de la mascota)
             composable(
                 route = NavRoutes.ROUTINES_BY_PET,
                 arguments = listOf(navArgument("petId") {
@@ -212,14 +235,25 @@ fun HuellarioNavGraph(
                 )
             }
 
+            composable(NavRoutes.SETTINGS) {
+                SettingsScreen(
+                    user = loggedUser,
+                    onOpenProfile = { navController.navigate(NavRoutes.PROFILE) },
+                    onOpenPets = { navigateToTab(NavRoutes.PETS) },
+                    onOpenCalendar = { navController.navigate(NavRoutes.ROUTINE_CALENDAR) },
+                    onLogout = { handleLogout() }
+                )
+            }
+
             composable(NavRoutes.PROFILE) {
                 ProfileScreen(
                     user = loggedUser,
-                    onProfileUpdated = { updatedUser -> loggedUser = updatedUser },
-                    onLogout = { handleLogout() }
+                    onProfileUpdated = { updatedUser -> setUser(updatedUser) },
+                    onNavigateBack = {
+                        if (!navController.popBackStack()) navigateToTab(NavRoutes.SETTINGS)
+                    }
                 )
             }
         }
     }
 }
-

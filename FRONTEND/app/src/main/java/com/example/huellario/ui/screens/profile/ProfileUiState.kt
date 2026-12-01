@@ -13,5 +13,8 @@ data class ProfileUiState(
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
     val successMessage: String? = null,
-    val updatedUser: UserDto? = null
+    val updatedUser: UserDto? = null,
+    /** Resumen de la tarjeta: cuántas mascotas y rutinas de hoy tiene el propietario. */
+    val petsCount: Int? = null,
+    val routinesToday: Int? = null
 )

@@ -5,7 +5,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.huellario.data.model.ApiResult
 import com.example.huellario.data.model.UserDto
+import com.example.huellario.data.repository.PetRepository
+import com.example.huellario.data.repository.RoutineRepository
 import com.example.huellario.data.repository.UserRepository
+import com.example.huellario.ui.util.today
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,7 +19,9 @@ import kotlinx.coroutines.launch
  * ViewModel encargado de la lógica y actualización del perfil del propietario.
  */
 class ProfileViewModel(
-    private val userRepository: UserRepository = UserRepository()
+    private val userRepository: UserRepository = UserRepository(),
+    private val petRepository: PetRepository = PetRepository(),
+    private val routineRepository: RoutineRepository = RoutineRepository()
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ProfileUiState())
@@ -114,5 +119,21 @@ class ProfileViewModel(
                 }
             }
         }
+    }
+
+    /** Carga el resumen de la tarjeta (mascotas y rutinas de hoy). */
+    fun loadStats() {
+        viewModelScope.launch {
+            (petRepository.getPets() as? ApiResult.Success)?.let { r -> _uiState.update { it.copy(petsCount = r.data.size) } }
+        }
+        viewModelScope.launch {
+            (routineRepository.getDailyRoutines(today().toString(), null) as? ApiResult.Success)?.let { r ->
+                _uiState.update { it.copy(routinesToday = r.data.routines.size) }
+            }
+        }
+    }
+
+    fun showMessage(message: String) {
+        _uiState.update { it.copy(errorMessage = message, successMessage = null) }
     }
 }

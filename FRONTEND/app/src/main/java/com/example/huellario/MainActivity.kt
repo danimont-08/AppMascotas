@@ -12,6 +12,7 @@ import androidx.navigation.compose.rememberNavController
 import com.example.huellario.data.remote.TokenManager
 import com.example.huellario.navigation.HuellarioNavGraph
 import com.example.huellario.ui.theme.HuellarioTheme
+import com.example.huellario.ui.theme.ThemeSettings
 
 class MainActivity : ComponentActivity() {
 
@@ -27,6 +28,9 @@ class MainActivity : ComponentActivity() {
 
         // Inicializar TokenManager y vincularlo inmediatamente con RetrofitClient
         TokenManager.getInstance(applicationContext)
+
+        // Preferencias de la interfaz (modo oscuro/claro, foto de perfil)
+        ThemeSettings.init(applicationContext)
 
         requestLocalNetworkPermissionIfNeeded()
 

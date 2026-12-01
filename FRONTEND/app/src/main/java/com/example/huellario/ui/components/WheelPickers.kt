@@ -40,11 +40,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.huellario.ui.theme.AzulSuave
-import com.example.huellario.ui.theme.BlancoPuro
-import com.example.huellario.ui.theme.TextoCharcoal
-import com.example.huellario.ui.theme.TextoMuted
-import com.example.huellario.ui.theme.VioletaPrincipal
+import com.example.huellario.ui.theme.Fredoka
+import com.example.huellario.ui.theme.Huellario
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.Month
@@ -103,9 +100,9 @@ fun WheelColumn(
                         fontSize = if (distance == 0) 20.sp else 17.sp,
                         fontWeight = if (distance == 0) FontWeight.SemiBold else FontWeight.Normal,
                         color = when (distance) {
-                            0 -> TextoCharcoal
-                            1 -> TextoMuted
-                            else -> TextoMuted.copy(alpha = 0.45f)
+                            0 -> Huellario.colors.text
+                            1 -> Huellario.colors.muted
+                            else -> Huellario.colors.muted.copy(alpha = 0.45f)
                         }
                     )
                 }
@@ -128,7 +125,7 @@ private fun WheelSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = BlancoPuro
+        containerColor = Huellario.colors.bg
     ) {
         Column(
             modifier = Modifier
@@ -140,12 +137,12 @@ private fun WheelSheet(
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = TextoCharcoal,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = Huellario.colors.text,
                     modifier = Modifier.weight(1f)
                 )
                 if (onClear != null) {
-                    TextButton(onClick = onClear) { Text("Quitar", color = TextoMuted) }
+                    TextButton(onClick = onClear) { Text("Quitar", color = Huellario.colors.muted) }
                 }
             }
 
@@ -158,7 +155,7 @@ private fun WheelSheet(
                         .fillMaxWidth()
                         .height(ItemHeight)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(AzulSuave.copy(alpha = 0.55f))
+                        .background(Huellario.colors.surface2)
                 )
                 wheels()
             }
@@ -168,12 +165,12 @@ private fun WheelSheet(
             Button(
                 onClick = onConfirm,
                 shape = RoundedCornerShape(28.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = VioletaPrincipal),
+                colors = ButtonDefaults.buttonColors(containerColor = Huellario.colors.cta, contentColor = Huellario.colors.onCta),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp)
             ) {
-                Text("Listo", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text("Listo", fontFamily = Fredoka, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
             }
         }
     }
@@ -258,61 +255,6 @@ fun TimeWheelSheet(
             WheelColumn(hours, hourIndex, { hourIndex = it }, Modifier.weight(1f))
             WheelColumn(minutes, minuteIndex, { minuteIndex = it }, Modifier.weight(1f))
             WheelColumn(periods, periodIndex, { periodIndex = it }, Modifier.weight(1f))
-        }
-    }
-}
-
-/**
- * Campo de solo lectura que abre un selector al tocarlo (fecha u hora).
- */
-@Composable
-fun PickerField(
-    value: String,
-    label: String,
-    placeholder: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    errorMessage: String? = null
-) {
-    Column(modifier = modifier.fillMaxWidth()) {
-        Box(modifier = Modifier.fillMaxWidth()) {
-            androidx.compose.material3.OutlinedTextField(
-                value = value,
-                onValueChange = {},
-                readOnly = true,
-                enabled = false,
-                singleLine = true,
-                isError = errorMessage != null,
-                label = { Text(label) },
-                placeholder = { Text(placeholder) },
-                trailingIcon = { androidx.compose.material3.Icon(icon, contentDescription = null) },
-                shape = RoundedCornerShape(16.dp),
-                colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-                    disabledTextColor = TextoCharcoal,
-                    disabledContainerColor = BlancoPuro,
-                    disabledBorderColor = if (errorMessage != null) com.example.huellario.ui.theme.ErrorRed else com.example.huellario.ui.theme.AzulCielo,
-                    disabledLabelColor = if (errorMessage != null) com.example.huellario.ui.theme.ErrorRed else TextoMuted,
-                    disabledPlaceholderColor = TextoMuted,
-                    disabledTrailingIconColor = VioletaPrincipal
-                ),
-                modifier = Modifier.fillMaxWidth()
-            )
-            // Capa transparente encima para abrir el selector al tocar
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .clip(RoundedCornerShape(16.dp))
-                    .clickable(onClick = onClick)
-            )
-        }
-        if (errorMessage != null) {
-            Text(
-                text = errorMessage,
-                color = com.example.huellario.ui.theme.ErrorRed,
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(start = 16.dp, top = 4.dp)
-            )
         }
     }
 }

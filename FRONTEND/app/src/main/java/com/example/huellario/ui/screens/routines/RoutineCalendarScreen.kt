@@ -1,35 +1,24 @@
 package com.example.huellario.ui.screens.routines
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Pets
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import androidx.compose.material.icons.rounded.ChevronLeft
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,38 +27,43 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.huellario.data.model.RoutineDto
-import com.example.huellario.data.model.formatScheduledTime
-import com.example.huellario.ui.theme.AzulCielo
-import com.example.huellario.ui.theme.AzulPrincipal
-import com.example.huellario.ui.theme.AzulSuave
-import com.example.huellario.ui.theme.BlancoPuro
-import com.example.huellario.ui.theme.FondoClaro
-import com.example.huellario.ui.theme.Lavanda
-import com.example.huellario.ui.theme.TextoCharcoal
-import com.example.huellario.ui.theme.TextoMuted
-import com.example.huellario.ui.theme.VioletaPrincipal
+import com.example.huellario.ui.components.CategoryIcon
+import com.example.huellario.ui.components.HBackTopBar
+import com.example.huellario.ui.components.HCard
+import com.example.huellario.ui.components.HErrorBox
+import com.example.huellario.ui.components.HIconButton
+import com.example.huellario.ui.components.HLoading
+import com.example.huellario.ui.components.HSectionTitle
+import com.example.huellario.ui.components.HSub
+import com.example.huellario.ui.components.PriorityTag
+import com.example.huellario.ui.components.pets.PetIllustration
+import com.example.huellario.ui.components.pets.PetSpecies
+import com.example.huellario.ui.theme.Fredoka
+import com.example.huellario.ui.theme.Huellario
+import com.example.huellario.ui.theme.Nunito
+import com.example.huellario.ui.util.frequencyLabel
+import com.example.huellario.ui.util.monthName
+import com.example.huellario.ui.util.timeLabel
+import com.example.huellario.ui.util.today
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.ZoneId
-import java.time.format.TextStyle
 import java.util.Locale
 
-/** Color por frecuencia de rutina */
-private val COLOR_DIARIA = AzulPrincipal         // Azul principal para rutinas diarias
-private val COLOR_SEMANAL = VioletaPrincipal      // Violeta para rutinas semanales
-private val COLOR_UNICA = AzulCielo               // Azul cielo para rutinas de una sola vez
-
 /**
- * Pantalla de calendario mensual de rutinas.
- * Muestra puntos de color según la frecuencia: Diaria (azul), Semanal (violeta), Única (azul cielo).
+ * Calendario mensual de rutinas. Puntos por frecuencia:
+ * Diaria (verde), Semanal (morado) y Única (naranja).
  */
 @Composable
 fun RoutineCalendarScreen(
@@ -77,171 +71,74 @@ fun RoutineCalendarScreen(
     viewModel: RoutineCalendarViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val bogotaZone = ZoneId.of("America/Bogota")
-    var currentMonth by remember { mutableStateOf(YearMonth.now(bogotaZone)) }
-    var selectedDate by remember { mutableStateOf(LocalDate.now(bogotaZone)) }
+    val colors = Huellario.colors
+    var currentMonth by remember { mutableStateOf(YearMonth.from(today())) }
+    var selectedDate by remember { mutableStateOf(today()) }
     val allRoutines = uiState.routines
+    val selectedDayRoutines = allRoutines.filter { it.isScheduledOn(selectedDate) }.sortedBy { it.scheduledTime }
 
-    // Rutinas del día seleccionado
-    val selectedDayRoutines = allRoutines.filter { routine ->
-        routine.isScheduledOn(selectedDate)
-    }
+    Column(modifier = Modifier.fillMaxSize().background(colors.bg)) {
+        HBackTopBar(title = "Calendario", onBack = onNavigateBack)
 
-    Scaffold(containerColor = FondoClaro) { innerPadding ->
         Column(
+            verticalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(horizontal = 16.dp, vertical = 16.dp)
+                .fillMaxWidth()
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 24.dp)
         ) {
-            // Header
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                IconButton(onClick = onNavigateBack) {
-                    Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = AzulPrincipal)
+            HCard(padding = PaddingValues(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 12.dp), modifier = Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
+                    HIconButton(Icons.Rounded.ChevronLeft, "Mes anterior", { currentMonth = currentMonth.minusMonths(1) })
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
+                        Text("${currentMonth.year}", fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, color = colors.muted)
+                        Text(monthName(currentMonth.atDay(1)), fontFamily = Fredoka, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, color = colors.text)
+                    }
+                    HIconButton(Icons.Rounded.ChevronRight, "Mes siguiente", { currentMonth = currentMonth.plusMonths(1) })
                 }
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "Calendario de Rutinas",
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                    color = TextoCharcoal
-                )
-            }
 
-            Spacer(modifier = Modifier.height(16.dp))
+                if (uiState.isLoading) {
+                    HLoading(Modifier.height(220.dp))
+                } else {
+                    CalendarGrid(
+                        currentMonth = currentMonth,
+                        selectedDate = selectedDate,
+                        allRoutines = allRoutines,
+                        onDateSelected = { selectedDate = it }
+                    )
+                }
 
-            // Leyenda de colores
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = BlancoPuro),
-                elevation = CardDefaults.cardElevation(2.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
                 Row(
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    modifier = Modifier.fillMaxWidth().padding(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
+                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
                 ) {
-                    LegendItem(color = COLOR_DIARIA, label = "Diaria")
-                    LegendItem(color = COLOR_SEMANAL, label = "Semanal")
-                    LegendItem(color = COLOR_UNICA, label = "Única")
+                    LegendItem(colors.low, "Diaria")
+                    LegendItem(colors.card1, "Semanal")
+                    LegendItem(colors.high, "Única")
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            HErrorBox(uiState.errorMessage)
 
-            // Cabecera del mes con navegación
-            Card(
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = BlancoPuro),
-                elevation = CardDefaults.cardElevation(2.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    // Navegación de mes
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        IconButton(onClick = { currentMonth = currentMonth.minusMonths(1) }) {
-                            Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Mes anterior", tint = AzulPrincipal)
-                        }
-                        Text(
-                            text = "${currentMonth.month.getDisplayName(TextStyle.FULL, Locale("es"))} ${currentMonth.year}",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = TextoCharcoal
-                        )
-                        IconButton(onClick = { currentMonth = currentMonth.plusMonths(1) }) {
-                            Icon(imageVector = Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Mes siguiente", tint = AzulPrincipal)
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    // Encabezados días de semana
-                    Row(modifier = Modifier.fillMaxWidth()) {
-                        listOf("Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom").forEach { day ->
-                            Text(
-                                text = day,
-                                modifier = Modifier.weight(1f),
-                                textAlign = TextAlign.Center,
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                color = TextoMuted
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    if (uiState.isLoading) {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth().height(200.dp)) {
-                            CircularProgressIndicator(color = AzulPrincipal)
-                        }
-                    } else if (uiState.errorMessage != null) {
-                        Text(
-                            text = uiState.errorMessage.orEmpty(),
-                            color = TextoMuted,
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.fillMaxWidth().padding(24.dp)
-                        )
-                    } else {
-                        CalendarGrid(
-                            currentMonth = currentMonth,
-                            selectedDate = selectedDate,
-                            allRoutines = allRoutines,
-                            onDateSelected = { selectedDate = it }
-                        )
-                    }
-                }
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                HSectionTitle("Rutinas del ${selectedDate.dayOfMonth} de ${monthName(selectedDate)}", Modifier.weight(1f))
+                PetIllustration(PetSpecies.AVE, 46.dp)
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Lista de rutinas del día seleccionado
-            Text(
-                text = "Rutinas del ${selectedDate.dayOfMonth} de ${selectedDate.month.getDisplayName(TextStyle.FULL, Locale("es"))}",
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                color = TextoCharcoal
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            if (uiState.errorMessage != null) {
-                Card(
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = BlancoPuro),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = uiState.errorMessage.orEmpty(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = TextoMuted,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().padding(24.dp)
-                    )
-                }
-            } else if (selectedDayRoutines.isEmpty()) {
-                Card(
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = BlancoPuro),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = "Sin rutinas programadas para este día",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = TextoMuted,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().padding(24.dp)
-                    )
-                }
-            } else {
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(selectedDayRoutines) { routine ->
-                        CalendarRoutineItem(routine = routine)
-                    }
-                }
+            if (selectedDayRoutines.isEmpty() && !uiState.isLoading) {
+                HSub("Sin rutinas programadas para este día.")
             }
+            selectedDayRoutines.forEach { CalendarRoutineRow(it) }
         }
     }
+}
+
+private fun frequencyColorKey(frequency: String): Int = when (frequency.uppercase()) {
+    "DIARIA" -> 0
+    "SEMANAL", "DIAS_ESPECIFICOS" -> 1
+    "UNICA" -> 2
+    else -> -1
 }
 
 @Composable
@@ -251,66 +148,57 @@ private fun CalendarGrid(
     allRoutines: List<RoutineDto>,
     onDateSelected: (LocalDate) -> Unit
 ) {
+    val colors = Huellario.colors
+    val todayDate = today()
     val firstDay = currentMonth.atDay(1)
-    // Día de semana 1=Lunes, 7=Domingo
-    val startOffset = (firstDay.dayOfWeek.value - 1)
+    val startOffset = firstDay.dayOfWeek.value - 1 // lunes = 0
     val daysInMonth = currentMonth.lengthOfMonth()
-    val totalCells = startOffset + daysInMonth
+    val rows = (startOffset + daysInMonth + 6) / 7
+    val dotColors = listOf(colors.low, colors.card1, colors.high)
 
-    val rows = (totalCells + 6) / 7
-
-    for (row in 0 until rows) {
-        Row(modifier = Modifier.fillMaxWidth()) {
-            for (col in 0..6) {
-                val cellIndex = row * 7 + col
-                val dayNumber = cellIndex - startOffset + 1
-
-                if (dayNumber < 1 || dayNumber > daysInMonth) {
-                    Box(modifier = Modifier.weight(1f).aspectRatio(1f))
-                } else {
-                    val date = currentMonth.atDay(dayNumber)
-                    val routinesForDay = allRoutines.filter { routine ->
-                        routine.isScheduledOn(date)
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
+            listOf("L", "M", "M", "J", "V", "S", "D").forEach { day ->
+                Text(day, modifier = Modifier.weight(1f), textAlign = TextAlign.Center, fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, color = colors.muted)
+            }
+        }
+        for (row in 0 until rows) {
+            Row(modifier = Modifier.fillMaxWidth()) {
+                for (col in 0..6) {
+                    val dayNumber = row * 7 + col - startOffset + 1
+                    if (dayNumber < 1 || dayNumber > daysInMonth) {
+                        Box(Modifier.weight(1f).height(44.dp))
+                        continue
                     }
-                    val hasRoutines = routinesForDay.isNotEmpty()
-
-                    Box(
-                        contentAlignment = Alignment.Center,
+                    val date = currentMonth.atDay(dayNumber)
+                    val selected = date == selectedDate
+                    val kinds = allRoutines.filter { it.isScheduledOn(date) }
+                        .map { frequencyColorKey(it.frequency) }
+                        .filter { it >= 0 }
+                        .distinct()
+                        .sorted()
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
                         modifier = Modifier
                             .weight(1f)
-                            .aspectRatio(1f)
-                            .padding(2.dp)
-                            .clip(CircleShape)
-                            .background(
-                                when {
-                                    date == selectedDate -> AzulPrincipal
-                                    else -> BlancoPuro
-                                }
-                            )
-                            .border(
-                                width = if (hasRoutines && date != selectedDate) 1.dp else 0.dp,
-                                color = if (hasRoutines) AzulSuave else BlancoPuro,
-                                shape = CircleShape
-                            )
-                            .clickable { onDateSelected(date) }
+                            .height(44.dp)
+                            .alpha(if (date.isBefore(todayDate) && !selected) 0.5f else 1f)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(if (selected) colors.accent else Color.Transparent)
+                            .clickable(role = Role.Button, onClickLabel = "Ver rutinas del $dayNumber") { onDateSelected(date) }
                     ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                text = "$dayNumber",
-                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = if (date == selectedDate) FontWeight.Bold else FontWeight.Normal),
-                                color = if (date == selectedDate) BlancoPuro else TextoCharcoal,
-                                fontSize = 12.sp
-                            )
-                            if (routinesForDay.isNotEmpty()) {
-                                Row(horizontalArrangement = Arrangement.Center) {
-                                    val hasDaily = routinesForDay.any { it.frequency.uppercase() == "DIARIA" }
-                                    val hasWeekly = routinesForDay.any {
-                                        it.frequency.uppercase() in setOf("SEMANAL", "DIAS_ESPECIFICOS")
-                                    }
-                                    val hasOnce = routinesForDay.any { it.frequency.uppercase() == "UNICA" }
-                                    if (hasDaily) DotIndicator(color = if (date == selectedDate) BlancoPuro else COLOR_DIARIA)
-                                    if (hasWeekly) DotIndicator(color = if (date == selectedDate) BlancoPuro else COLOR_SEMANAL)
-                                    if (hasOnce) DotIndicator(color = if (date == selectedDate) BlancoPuro else COLOR_UNICA)
+                        Text(
+                            "$dayNumber",
+                            fontFamily = Nunito,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 15.sp,
+                            color = if (selected) colors.onAccent else colors.text
+                        )
+                        if (kinds.isNotEmpty()) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                                kinds.forEach { k ->
+                                    Box(Modifier.size(5.dp).clip(CircleShape).background(if (selected) colors.onAccent else dotColors[k]))
                                 }
                             }
                         }
@@ -322,77 +210,42 @@ private fun CalendarGrid(
 }
 
 @Composable
-private fun DotIndicator(color: androidx.compose.ui.graphics.Color) {
-    Box(
+private fun LegendItem(color: Color, label: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        Box(Modifier.size(8.dp).clip(CircleShape).background(color))
+        Text(label, fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, color = Huellario.colors.muted)
+    }
+}
+
+@Composable
+private fun CalendarRoutineRow(routine: RoutineDto) {
+    val colors = Huellario.colors
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier
-            .size(5.dp)
-            .padding(horizontal = 1.dp)
-            .clip(CircleShape)
-            .background(color)
-    )
-}
-
-@Composable
-private fun LegendItem(color: androidx.compose.ui.graphics.Color, label: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(color))
-        Text(text = label, style = MaterialTheme.typography.labelSmall, color = TextoMuted)
-    }
-}
-
-@Composable
-private fun CalendarRoutineItem(routine: RoutineDto) {
-    val frequencyColor = when (routine.frequency.uppercase()) {
-        "DIARIA" -> COLOR_DIARIA
-        "SEMANAL", "DIAS_ESPECIFICOS" -> COLOR_SEMANAL
-        "UNICA" -> COLOR_UNICA
-        else -> AzulSuave
-    }
-    val frequencyLabel = when (routine.frequency.uppercase()) {
-        "DIARIA" -> "Diaria"
-        "SEMANAL" -> "Semanal"
-        "UNICA" -> "Una sola vez"
-        "DIAS_ESPECIFICOS" -> "Días específicos"
-        else -> routine.frequency
-    }
-
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = BlancoPuro),
-        elevation = CardDefaults.cardElevation(1.dp),
-        modifier = Modifier.fillMaxWidth()
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .background(colors.surface)
+            .padding(12.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(12.dp)) {
-            Box(
-                modifier = Modifier
-                    .size(10.dp)
-                    .clip(CircleShape)
-                    .background(frequencyColor)
+        CategoryIcon(routine.category)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(routine.title, fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                listOfNotNull(routine.petName, routine.timeLabel(), frequencyLabel(routine.frequency)).joinToString(" · "),
+                fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis
             )
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = routine.title, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = TextoCharcoal)
-                if (!routine.petName.isNullOrBlank()) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Icon(imageVector = Icons.Default.Pets, contentDescription = null, tint = TextoMuted, modifier = Modifier.size(12.dp))
-                        Text(text = routine.petName, style = MaterialTheme.typography.bodySmall, color = TextoMuted)
-                    }
-                }
-            }
-            Column(horizontalAlignment = Alignment.End) {
-                Text(text = routine.formatScheduledTime(), style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold), color = AzulPrincipal)
-                Box(modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Lavanda).padding(horizontal = 6.dp, vertical = 2.dp)) {
-                    Text(text = frequencyLabel, fontSize = 10.sp, color = VioletaPrincipal, fontWeight = FontWeight.Medium)
-                }
-            }
         }
+        PriorityTag(routine.priority)
     }
 }
 
+/** ¿La rutina toca ese día? (según frecuencia, fecha de inicio y fin). */
 private fun RoutineDto.isScheduledOn(date: LocalDate): Boolean {
     if (!isActive) return false
-    val start = LocalDate.parse(startDate.take(10))
-    val end = endDate?.let { LocalDate.parse(it.take(10)) }
+    val start = runCatching { LocalDate.parse(startDate.take(10)) }.getOrNull() ?: return false
+    val end = endDate?.let { runCatching { LocalDate.parse(it.take(10)) }.getOrNull() }
     if (date.isBefore(start) || (end != null && date.isAfter(end))) return false
 
     val weekday = date.dayOfWeek.value % 7

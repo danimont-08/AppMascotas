@@ -8,89 +8,73 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AddAPhoto
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.Pets
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.SelectableDates
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneOffset
-import android.content.res.Configuration
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalConfiguration
-import java.util.Locale
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil.compose.AsyncImage
-import com.example.huellario.data.remote.ApiConfig
-import com.example.huellario.ui.components.HuellarioButton
-import com.example.huellario.ui.components.HuellarioFormCard
-import com.example.huellario.ui.components.HuellarioTextField
+import com.example.huellario.ui.components.CtaButton
 import com.example.huellario.ui.components.DateWheelSheet
-import com.example.huellario.ui.components.PickerField
-import com.example.huellario.ui.theme.AzulCielo
-import com.example.huellario.ui.theme.AzulSuave
-import com.example.huellario.ui.theme.BlancoPuro
-import com.example.huellario.ui.theme.ErrorContainerRed
-import com.example.huellario.ui.theme.ErrorRed
-import com.example.huellario.ui.theme.FondoClaro
-import com.example.huellario.ui.theme.TextoCharcoal
-import com.example.huellario.ui.theme.TextoMuted
-import com.example.huellario.ui.theme.VioletaPrincipal
+import com.example.huellario.ui.components.FillScrollColumn
+import com.example.huellario.ui.components.HBackTopBar
+import com.example.huellario.ui.components.HErrorBox
+import com.example.huellario.ui.components.HField
+import com.example.huellario.ui.components.HLabel
+import com.example.huellario.ui.components.HPickerField
+import com.example.huellario.ui.components.HSub
+import com.example.huellario.ui.components.PetAvatar
+import com.example.huellario.ui.components.dashedBorder
+import com.example.huellario.ui.components.pets.PetIllustration
+import com.example.huellario.ui.components.pets.PetSpecies
+import com.example.huellario.ui.theme.Huellario
+import com.example.huellario.ui.theme.Nunito
+import com.example.huellario.ui.util.parseDate
+import com.example.huellario.ui.util.shortDate
+
+/** Opciones de especie del formulario (código del backend → ilustración). */
+private val speciesOptions = listOf(
+    Triple("PERRO", "Perro", PetSpecies.PERRO),
+    Triple("GATO", "Gato", PetSpecies.GATO),
+    Triple("AVE", "Ave", PetSpecies.AVE),
+    Triple("HAMSTER", "Hámster", PetSpecies.HAMSTER),
+    Triple("OTRO", "Otro", PetSpecies.CONEJO)
+)
 
 /**
- * Pantalla para registrar o editar una mascota con Photo Picker.
+ * Registrar o editar mascota. Si no se sube foto, la mascota usa su ilustración animada.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PetFormScreen(
     petId: Int? = null,
@@ -99,330 +83,174 @@ fun PetFormScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val scrollState = rememberScrollState()
+    val colors = Huellario.colors
 
     LaunchedEffect(petId) {
-        if (petId != null) {
-            viewModel.loadPetForEditing(petId)
-        }
+        if (petId != null) viewModel.loadPetForEditing(petId)
     }
 
-    // Photo Picker launcher
-    val photoPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri ->
-        viewModel.onPhotoSelected(uri)
+    val photoPickerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) viewModel.onPhotoSelected(uri)
     }
 
-    Scaffold(
-        containerColor = FondoClaro,
-        modifier = Modifier.fillMaxSize()
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .imePadding()
+    // PEZ y otras especies antiguas se muestran con la ilustración del conejito ("Otro")
+    val selectedSpecies = if (uiState.species == "PEZ") PetSpecies.CONEJO
+    else speciesOptions.firstOrNull { it.first == uiState.species }?.third ?: PetSpecies.CONEJO
+    val hasPhoto = uiState.photoUri != null || !uiState.existingPhotoUrl.isNullOrBlank()
+    val displayName = uiState.name.trim().ifEmpty { "tu mascota" }
+
+    Column(modifier = Modifier.fillMaxSize().background(colors.bg).navigationBarsPadding().imePadding()) {
+        HBackTopBar(
+            title = if (petId != null) "Editar mascota" else "Registrar mascota",
+            onBack = onNavigateBack
+        )
+
+        FillScrollColumn(
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 40.dp, bottom = 24.dp),
+            modifier = Modifier.weight(1f)
         ) {
-            Column(
+            // Foto o ilustración
+            Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(scrollState)
-                    .padding(horizontal = 20.dp, vertical = 20.dp)
+                    .align(Alignment.CenterHorizontally)
+                    .size(132.dp)
             ) {
-                // Header
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.Default.ArrowBack,
-                            contentDescription = "Regresar",
-                            tint = VioletaPrincipal
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = if (petId != null) "Editar Mascota" else "Registrar Mascota",
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.Bold
-                        ),
-                        color = TextoCharcoal
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(20.dp))
-
-                if (uiState.errorMessage != null) {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = ErrorContainerRed),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 16.dp)
-                    ) {
-                        Text(
-                            text = uiState.errorMessage ?: "",
-                            color = ErrorRed,
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(12.dp)
-                        )
-                    }
-                }
-
-                // Sección Foto de la mascota
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Box(
-                        contentAlignment = Alignment.BottomEnd,
-                        modifier = Modifier
-                            .size(110.dp)
-                            .clip(CircleShape)
-                            .background(AzulSuave)
-                            .clickable {
-                                photoPickerLauncher.launch(
-                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                                )
-                            }
-                    ) {
-                        val displayUrl = if (uiState.photoUri != null) {
-                            uiState.photoUri.toString()
-                        } else if (!uiState.existingPhotoUrl.isNullOrBlank()) {
-                            if (uiState.existingPhotoUrl!!.startsWith("http")) uiState.existingPhotoUrl!!
-                            else "${ApiConfig.baseUrl.removeSuffix("api/")}${uiState.existingPhotoUrl!!.removePrefix("/")}"
-                        } else null
-
-                        if (displayUrl != null) {
-                            AsyncImage(
-                                model = displayUrl,
-                                contentDescription = "Foto de la mascota",
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        } else {
-                            Icon(
-                                imageVector = Icons.Default.Pets,
-                                contentDescription = null,
-                                tint = VioletaPrincipal,
-                                modifier = Modifier
-                                    .size(52.dp)
-                                    .align(Alignment.Center)
-                            )
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(132.dp)
+                        .clip(CircleShape)
+                        .background(colors.surface)
+                        .dashedBorder(colors.line, 66.dp, 3.dp)
+                        .clickable(role = Role.Button, onClickLabel = "Subir foto de la galería") {
+                            photoPickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                         }
+                ) {
+                    if (hasPhoto) {
+                        PetAvatar(
+                            photoUrl = uiState.existingPhotoUrl,
+                            species = uiState.species,
+                            size = 126.dp,
+                            model = uiState.photoUri,
+                            contentDescription = "Foto de $displayName"
+                        )
+                    } else {
+                        PetIllustration(selectedSpecies, 96.dp, modifier = Modifier.offset(y = 2.dp))
+                    }
+                }
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .offset(x = 2.dp, y = (-4).dp)
+                        .size(42.dp)
+                        .clip(CircleShape)
+                        .background(colors.accent)
+                ) { Icon(Icons.Rounded.PhotoCamera, contentDescription = null, tint = colors.onAccent, modifier = Modifier.size(22.dp)) }
+            }
+            HSub(
+                if (hasPhoto) "Toca la foto para cambiarla."
+                else "Sin foto, $displayName usará su ilustración animada. Toca para subir una.",
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().offset(y = (-4).dp)
+            )
 
-                        Box(
+            HErrorBox(uiState.errorMessage)
+
+            HField(
+                value = uiState.name,
+                onValueChange = viewModel::onNameChanged,
+                label = "Nombre de la mascota *",
+                placeholder = "Ej. Luna",
+                errorMessage = uiState.nameError,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next)
+            )
+
+            Column {
+                HLabel("Especie *")
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    speciesOptions.forEach { (code, label, species) ->
+                        val selected = uiState.species == code || (code == "OTRO" && uiState.species == "PEZ")
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
                             modifier = Modifier
-                                .size(32.dp)
-                                .clip(CircleShape)
-                                .background(VioletaPrincipal)
-                                .padding(6.dp)
+                                .weight(1f)
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(if (selected) colors.accent else colors.surface)
+                                .clickable(role = Role.RadioButton, onClickLabel = label) { viewModel.onSpeciesChanged(code) }
+                                .padding(top = 6.dp, bottom = 8.dp, start = 2.dp, end = 2.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.AddAPhoto,
-                                contentDescription = "Cambiar foto",
-                                tint = BlancoPuro,
-                                modifier = Modifier.fillMaxSize()
-                            )
+                            PetIllustration(species, 40.dp, animated = selected)
+                            Text(label, fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = if (selected) colors.onAccent else colors.text, maxLines = 1)
                         }
                     }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Text(
-                        text = "Toca para seleccionar una foto de la galería",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextoMuted
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // Formulario
-                HuellarioFormCard {
-                    HuellarioTextField(
-                        value = uiState.name,
-                        onValueChange = { viewModel.onNameChanged(it) },
-                        label = "Nombre de la mascota *",
-                        errorMessage = uiState.nameError,
-                        keyboardOptions = KeyboardOptions(
-                            capitalization = KeyboardCapitalization.Words,
-                            imeAction = ImeAction.Next
-                        )
-                    )
-
-                    Spacer(modifier = Modifier.height(20.dp))
-
-                    Text(
-                        text = "Especie *",
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontWeight = FontWeight.SemiBold
-                        ),
-                        color = TextoCharcoal
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    val speciesOptions = listOf(
-                        "PERRO" to "Perro",
-                        "GATO" to "Gato",
-                        "AVE" to "Ave",
-                        "HAMSTER" to "Hámster",
-                        "PEZ" to "Pez",
-                        "OTRO" to "Otro"
-                    )
-
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp)
-                    ) {
-                        speciesOptions.take(3).forEach { (code, label) ->
-                            FilterChip(
-                                selected = uiState.species == code,
-                                onClick = { viewModel.onSpeciesChanged(code) },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Default.Pets,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                },
-                                label = { Text(label, fontSize = 12.sp) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = VioletaPrincipal,
-                                    selectedLabelColor = BlancoPuro,
-                                    containerColor = AzulSuave,
-                                    labelColor = TextoCharcoal
-                                )
-                            )
-                        }
-                    }
-
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp)
-                    ) {
-                        speciesOptions.drop(3).forEach { (code, label) ->
-                            FilterChip(
-                                selected = uiState.species == code,
-                                onClick = { viewModel.onSpeciesChanged(code) },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Default.Pets,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                },
-                                label = { Text(label, fontSize = 12.sp) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = VioletaPrincipal,
-                                    selectedLabelColor = BlancoPuro,
-                                    containerColor = AzulSuave,
-                                    labelColor = TextoCharcoal
-                                )
-                            )
-                        }
-                    }
-
-                    if (uiState.species == "AVE") {
-                        Spacer(modifier = Modifier.height(12.dp))
-                        HuellarioTextField(
-                            value = uiState.specificSpecies,
-                            onValueChange = { viewModel.onSpecificSpeciesChanged(it) },
-                            label = "Tipo de ave (ej. Canario, Periquito, Loro)",
-                            keyboardOptions = KeyboardOptions(
-                                capitalization = KeyboardCapitalization.Words,
-                                imeAction = ImeAction.Next
-                            )
-                        )
-                    } else if (uiState.species == "OTRO") {
-                        Spacer(modifier = Modifier.height(12.dp))
-                        HuellarioTextField(
-                            value = uiState.specificSpecies,
-                            onValueChange = { viewModel.onSpecificSpeciesChanged(it) },
-                            label = "Especificar animal (ej. Conejo, Hurón, Tortuga)",
-                            keyboardOptions = KeyboardOptions(
-                                capitalization = KeyboardCapitalization.Words,
-                                imeAction = ImeAction.Next
-                            )
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(20.dp))
-
-                    HuellarioTextField(
-                        value = uiState.breed,
-                        onValueChange = { viewModel.onBreedChanged(it) },
-                        label = "Raza o variedad (Opcional)",
-                        keyboardOptions = KeyboardOptions(
-                            capitalization = KeyboardCapitalization.Words,
-                            imeAction = ImeAction.Next
-                        )
-                    )
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    BirthDatePickerField(
-                        value = uiState.birthDate,
-                        onDateSelected = { viewModel.onBirthDateChanged(it) }
-                    )
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    HuellarioTextField(
-                        value = uiState.weightKg,
-                        onValueChange = { viewModel.onWeightChanged(it) },
-                        label = "Peso en kg (Opcional, ej. 4.5)",
-                        errorMessage = uiState.weightError,
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Decimal,
-                            imeAction = ImeAction.Done
-                        )
-                    )
-
-                    Spacer(modifier = Modifier.height(28.dp))
-
-                    HuellarioButton(
-                        text = if (petId != null) "Guardar Cambios" else "Registrar Mascota",
-                        isLoading = uiState.isLoading,
-                        onClick = {
-                            viewModel.savePet(context) {
-                                onNavigateBack()
-                            }
-                        }
-                    )
                 }
             }
+
+            if (uiState.species == "AVE" || uiState.species == "OTRO") {
+                HField(
+                    value = uiState.specificSpecies,
+                    onValueChange = viewModel::onSpecificSpeciesChanged,
+                    label = if (uiState.species == "AVE") "Tipo de ave (opcional)" else "¿Qué animal es? (opcional)",
+                    placeholder = if (uiState.species == "AVE") "Ej. Canario, Periquito" else "Ej. Conejo, Hurón, Tortuga",
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next)
+                )
+            }
+
+            HField(
+                value = uiState.breed,
+                onValueChange = viewModel::onBreedChanged,
+                label = "Raza o variedad (opcional)",
+                placeholder = "Ej. Siamés",
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next)
+            )
+
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                BirthDateField(
+                    value = uiState.birthDate,
+                    onDateSelected = viewModel::onBirthDateChanged,
+                    modifier = Modifier.weight(1f)
+                )
+                HField(
+                    value = uiState.weightKg,
+                    onValueChange = viewModel::onWeightChanged,
+                    label = "Peso (kg)",
+                    placeholder = "Ej. 4.5",
+                    errorMessage = uiState.weightError,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Spacer(Modifier.weight(1f))
+
+            CtaButton(
+                text = if (petId != null) "Guardar cambios" else "Registrar mascota",
+                isLoading = uiState.isLoading,
+                onClick = { viewModel.savePet(context) { onNavigateBack() } }
+            )
         }
     }
 }
 
-/**
- * Campo de fecha de nacimiento: al tocarlo abre una rueda (mes, día, año) en español.
- * Guarda la fecha como AAAA-MM-DD, el formato que espera el backend. No permite fechas futuras.
- */
+/** Fecha de nacimiento con rueda (mes, día, año). Se guarda como AAAA-MM-DD. */
 @Composable
-private fun BirthDatePickerField(
+private fun BirthDateField(
     value: String,
-    onDateSelected: (String) -> Unit
+    onDateSelected: (String) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     var showSheet by remember { mutableStateOf(false) }
-    val currentDate = runCatching { LocalDate.parse(value.take(10)) }.getOrNull()
-    val spanish = java.util.Locale.forLanguageTag("es-CO")
-    val shownValue = currentDate?.format(java.time.format.DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", spanish)) ?: ""
+    val currentDate = parseDate(value)
 
-    PickerField(
-        value = shownValue,
-        label = "Fecha de nacimiento (Opcional)",
-        placeholder = "Toca para elegir la fecha",
-        icon = Icons.Default.CalendarMonth,
-        onClick = { showSheet = true }
+    HPickerField(
+        value = currentDate?.let(::shortDate) ?: "",
+        label = "Nacimiento",
+        placeholder = "Elegir fecha",
+        onClick = { showSheet = true },
+        modifier = modifier
     )
 
     if (showSheet) {
