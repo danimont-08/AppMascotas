@@ -17,9 +17,11 @@ object NavRoutes {
     const val ROUTINES_BY_PET = "routines?petId={petId}"
     const val ROUTINE_FORM = "routine_form?id={id}&petId={petId}"
     const val ROUTINE_CALENDAR = "routine_calendar"
+    const val ASSISTANT = "assistant?petId={petId}"
 
     fun petDetail(id: Int) = "pet_detail/$id"
     fun petForm(id: Int? = null) = if (id != null) "pet_form?id=$id" else "pet_form"
+    fun assistant(petId: Int? = null) = if (petId != null) "assistant?petId=$petId" else "assistant"
     fun routines(petId: Int? = null) = if (petId != null) "routines?petId=$petId" else "routines"
     fun routineForm(id: Int? = null, petId: Int? = null): String {
         val queryParams = mutableListOf<String>()

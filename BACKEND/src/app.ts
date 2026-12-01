@@ -7,6 +7,7 @@ import authRoutes from './routes/auth.routes';
 import petRoutes from './routes/pets.routes';
 import routineRoutes from './routes/routine.routes';
 import userRoutes from './routes/user.routes';
+import chatRoutes from './routes/chat.routes';
 import { testDatabaseConnection } from './config/db';
 import { swaggerSpec } from './docs/swagger';
 import { ApiError } from './utils/errors';
@@ -63,6 +64,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/pets', petRoutes);
 app.use('/api/routines', routineRoutes);
 app.use('/api/users', userRoutes);
+app.use('/api/chat', chatRoutes);
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 app.use((err: unknown, req: express.Request, res: express.Response, next: express.NextFunction) => {

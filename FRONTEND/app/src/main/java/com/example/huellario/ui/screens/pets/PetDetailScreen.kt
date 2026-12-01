@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Cake
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.MonitorWeight
 import androidx.compose.material.icons.rounded.Pets
 import androidx.compose.material.icons.rounded.Sell
@@ -60,6 +61,7 @@ import com.example.huellario.ui.components.HIconButton
 import com.example.huellario.ui.components.HLoading
 import com.example.huellario.ui.components.HSectionTitle
 import com.example.huellario.ui.components.HSub
+import com.example.huellario.ui.components.OutlineButton
 import com.example.huellario.ui.components.petPhotoUrl
 import com.example.huellario.ui.components.PetAvatar
 import com.example.huellario.ui.components.ZoomablePhotoDialog
@@ -87,6 +89,7 @@ fun PetDetailScreen(
     onNavigateBack: () -> Unit,
     onEditPet: (Int) -> Unit,
     onViewRoutines: (Int) -> Unit,
+    onAskAssistant: (Int) -> Unit,
     viewModel: PetDetailViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -142,6 +145,12 @@ fun PetDetailScreen(
 
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     CtaButton("Ver rutinas de ${pet.name}", onClick = { onViewRoutines(pet.id) })
+                    OutlineButton(
+                        "Preguntar a Michi sobre ${pet.name}",
+                        onClick = { onAskAssistant(pet.id) },
+                        leadingIcon = Icons.Rounded.Forum,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                     TextButton(onClick = { showDeleteDialog = true }) {
                         Text(
                             if (uiState.isDeleting) "Eliminando…" else "Eliminar mascota",

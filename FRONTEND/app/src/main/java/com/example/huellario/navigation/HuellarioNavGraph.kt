@@ -20,6 +20,7 @@ import com.example.huellario.data.model.UserDto
 import com.example.huellario.data.remote.TokenManager
 import com.example.huellario.ui.components.HuellarioBottomBar
 import com.example.huellario.ui.components.tabForRoute
+import com.example.huellario.ui.screens.assistant.AssistantScreen
 import com.example.huellario.ui.screens.home.HomeScreen
 import com.example.huellario.ui.screens.login.LoginScreen
 import com.example.huellario.ui.screens.pets.PetDetailScreen
@@ -136,6 +137,7 @@ fun HuellarioNavGraph(
                     onNavigateToRoutines = { navigateToTab(NavRoutes.ROUTINES) },
                     onNavigateToProfile = { navController.navigate(NavRoutes.PROFILE) },
                     onNavigateToCalendar = { navController.navigate(NavRoutes.ROUTINE_CALENDAR) },
+                    onOpenAssistant = { navController.navigate(NavRoutes.assistant()) },
                     onAddPetClick = { navController.navigate(NavRoutes.petForm()) },
                     onAddRoutineClick = { navController.navigate(NavRoutes.routineForm()) },
                     onPetClick = { petId -> navController.navigate(NavRoutes.petDetail(petId)) }
@@ -159,7 +161,23 @@ fun HuellarioNavGraph(
                     petId = petId,
                     onNavigateBack = { navController.popBackStack() },
                     onEditPet = { id -> navController.navigate(NavRoutes.petForm(id)) },
-                    onViewRoutines = { id -> navController.navigate(NavRoutes.routines(id)) }
+                    onViewRoutines = { id -> navController.navigate(NavRoutes.routines(id)) },
+                    onAskAssistant = { id -> navController.navigate(NavRoutes.assistant(id)) }
+                )
+            }
+
+            // Asistente de mascotas (opcionalmente enfocado en una mascota)
+            composable(
+                route = NavRoutes.ASSISTANT,
+                arguments = listOf(navArgument("petId") {
+                    type = NavType.IntType
+                    defaultValue = -1
+                })
+            ) { backStackEntry ->
+                val petId = backStackEntry.arguments?.getInt("petId")?.takeIf { it != -1 }
+                AssistantScreen(
+                    initialPetId = petId,
+                    onNavigateBack = { navController.popBackStack() }
                 )
             }
 

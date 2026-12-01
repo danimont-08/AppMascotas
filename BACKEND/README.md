@@ -41,6 +41,9 @@ Si `.env` ya existe, conserva ese archivo y no ejecutes el comando de copia. Com
 | `DB_USER` / `DB_PASSWORD` | Credenciales de MariaDB | Configurar localmente |
 | `JWT_SECRET` | Firma de tokens JWT | Sustituir por un secreto aleatorio |
 | `JWT_EXPIRES_IN` | Vigencia del JWT | `1h` |
+| `GEMINI_API_KEY` | Clave gratuita de Google AI Studio para el asistente | Configurar localmente (no subir) |
+| `GEMINI_MODEL` | Modelo de Gemini del asistente | `gemini-flash-latest` |
+| `CHAT_MAX_PER_HOUR` | Mensajes al asistente por usuario y hora | `20` |
 
 Comandos:
 
@@ -76,6 +79,7 @@ La URL base local es `http://localhost:3000/api`.
 | `GET` | `/api/routines/daily` | JWT | Consulta programadas del día |
 | `GET` | `/api/routines/history` | JWT | Consulta historial de cumplimiento |
 | `POST` | `/api/routines/logs` | JWT | Registra estado de ejecución de una rutina |
+| `POST` | `/api/chat` | JWT | Pregunta al asistente de mascotas (Gemini) |
 
 Los endpoints de autenticación reciben JSON. Registro usa `fullName`, `email`, `password`; login usa `email`, `password`. Las rutas de mascotas reciben `name`, `species` (`PERRO`, `GATO`, `AVE`, `HAMSTER`, `PEZ` u `OTRO`), opcionalmente `species_detail`, `breed`, `birth_date` y `photo_url`. En la primera versión de subida de imágenes, el backend guarda archivos locales en `uploads/` y devuelve una URL pública servida desde `/uploads`.
 
@@ -195,3 +199,15 @@ BACKEND/
 - **El registro/login falla:** revisa que `users` tenga las columnas esperadas y que el correo no exista ya; no imprimas ni compartas contraseñas o tokens.
 - **Swagger no carga:** inicia el servidor desde esta carpeta y visita `http://localhost:3000/api-docs`.
 - **`npm start` no encuentra `dist/server.js`:** ejecuta primero `npm run build`.
+
+## Asistente de mascotas (chatbot)
+
+`POST /api/chat` responde preguntas sobre mascotas usando Gemini (nivel gratuito de Google AI Studio). La app nunca ve la clave: Android habla con este backend y el backend habla con Google.
+
+1. Entra a https://aistudio.google.com/apikey con una cuenta de Google y crea una clave (es gratis y no pide tarjeta).
+2. Agrégala a `.env`: `GEMINI_API_KEY=tu_clave`.
+3. Reinicia el servidor.
+
+Cuerpo de la petición: `{ "petId": 3, "messages": [{ "role": "user", "content": "¿Cada cuánto lo baño?" }] }`. `petId` es opcional; si se envía, el asistente usa la especie, raza, edad, peso y rutinas de esa mascota. Se aceptan hasta 20 mensajes de historial de 1000 caracteres cada uno.
+
+Límites y errores: cada usuario puede enviar `CHAT_MAX_PER_HOUR` mensajes por hora (429). Si falta la clave, se agotó la cuota gratuita de Google o Gemini no responde, la API devuelve 503 con un mensaje amable que la app muestra en el chat. En el nivel gratuito Google puede usar las conversaciones para mejorar sus modelos, así que no conviene escribir datos personales sensibles.

@@ -17,6 +17,7 @@ describe('OpenAPI specification', () => {
     expect(Object.keys(document.paths ?? {}).sort()).toEqual([
       '/api/auth/login',
       '/api/auth/register',
+      '/api/chat',
       '/api/health',
       '/api/pets',
       '/api/pets/{id}',
@@ -33,6 +34,7 @@ describe('OpenAPI specification', () => {
       'put',
     ]);
     expect(Object.keys(document.paths?.['/api/users/me'] ?? {}).sort()).toEqual(['get', 'put']);
+    expect(Object.keys(document.paths?.['/api/chat'] ?? {})).toEqual(['post']);
   });
 
   it('documents Bearer JWT security and pet id parameters', () => {

@@ -19,4 +19,8 @@ export const env = {
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '1h',
   uploadDir: process.env.UPLOAD_DIR ?? 'uploads',
   appBaseUrl: process.env.APP_BASE_URL ?? 'http://localhost:3000',
+  // Asistente de mascotas (Gemini, nivel gratuito de Google AI Studio). La clave solo vive en el servidor.
+  geminiApiKey: process.env.GEMINI_API_KEY ?? '',
+  geminiModel: process.env.GEMINI_MODEL ?? 'gemini-flash-latest',
+  chatMaxPerHour: getNumber(process.env.CHAT_MAX_PER_HOUR, 20),
 };

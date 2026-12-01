@@ -3,6 +3,7 @@ package com.example.huellario.data.remote
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
+import java.util.concurrent.TimeUnit
 
 /**
  * Singleton de configuración para el cliente de red Retrofit.
@@ -21,6 +22,8 @@ object RetrofitClient {
 
     private val okHttpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
+            // El asistente puede tardar algunos segundos en responder
+            .readTimeout(40, TimeUnit.SECONDS)
             .addInterceptor { chain ->
                 val requestBuilder = chain.request().newBuilder()
                 val token = tokenProvider?.invoke()
@@ -53,4 +56,7 @@ object RetrofitClient {
 
     val routineApiService: RoutineApiService
         get() = retrofit.create(RoutineApiService::class.java)
+
+    val chatApiService: ChatApiService
+        get() = retrofit.create(ChatApiService::class.java)
 }
